@@ -246,7 +246,9 @@
     "container_distance",
     "envelope_envelope",
     "envelope_motion",
+    "face_projection",
     "global_optimization_algorithm_visualization",
+    "layered_polygon",
     "signed_tetrahedra",
     "tabu_search"
   ],

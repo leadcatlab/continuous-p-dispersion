@@ -192,3 +192,6 @@ slurm/env.sh
 .ipopt/
 
 refs/
+
+# Reference PDFs, copyrighted: keep local, never commit.
+/papers/
