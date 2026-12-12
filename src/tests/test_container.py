@@ -355,18 +355,18 @@ def test_the_error_lists_every_problem():
     ],
 )
 def test_broken_faces(ring, holes, problem):
-    assert any(problem in found for found in flat_face(ring, *holes).problems())
+    assert any(problem in found for found in flat_face(ring, *holes)._problems())
 
 
 def test_vertex_off_the_plane():
     face = flat_face(SQUARE)
     face.vertices[3] = (0.0, 4.0, 1e-3)
-    assert any('off the plane' in problem for problem in face.problems())
+    assert any('off the plane' in problem for problem in face._problems())
 
 
 def test_a_face_may_touch_itself_at_a_vertex():
     # As in stoyan_yaskov_5, where an obstacle meets a wall at one corner.
-    assert flat_face([(0, 4), (0, 0), (2, 2), (4, 0), (4, 4), (2, 2)]).problems() == []
+    assert flat_face([(0, 4), (0, 0), (2, 2), (4, 0), (4, 4), (2, 2)])._problems() == []
 
 
 def test_one_edge_may_run_along_several():

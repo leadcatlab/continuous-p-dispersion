@@ -172,7 +172,7 @@ class Face:
                 last = k - 1
         return passed % 2 == 0
 
-    def problems(self) -> list[str]:
+    def _problems(self) -> list[str]:
         """
         What is wrong with the way the face is specified, in words. An empty list means that the face is fine.
         """
@@ -286,7 +286,7 @@ class Container:
         problems = [
             f'face {f} {face.description!r}: {problem}'
             for f, face in enumerate(self.faces)
-            for problem in face.problems()
+            for problem in face._problems()
         ]
 
         starts = np.concatenate([face._edges[0] for face in self.faces])
