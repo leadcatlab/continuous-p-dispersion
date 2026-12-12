@@ -279,6 +279,34 @@ def test_error_when_no_origin_can_decide():
         container.contains(x)
 
 
+# Container.sample
+
+
+def test_samples_are_inside(container, rng):
+    points = container.sample(50, rng)
+    assert points.shape == (50, 3)
+    assert all(container.contains(x) for x in points)
+
+
+def test_same_seed_gives_same_samples():
+    container = Container.from_json(DATA / 'h_box.json')
+    first, second, other = (container.sample(10, np.random.default_rng(s)) for s in (1, 1, 2))
+    assert np.array_equal(first, second)
+    assert not np.array_equal(first, other)
+
+
+def test_samples_are_spread_evenly(rng):
+    # The H-box is made of 7 unit cubes, so each should get a seventh of the points.
+    points = Container.from_json(DATA / 'h_box.json').sample(7000, rng)
+    _, counts = np.unique(np.floor(points), axis=0, return_counts=True)
+    assert len(counts) == 7
+    assert np.abs(counts - 1000).max() < 5 * sqrt(1000)
+
+
+def test_no_samples(rng):
+    assert Container.from_json(DATA / 'cube.json').sample(0, rng).shape == (0, 3)
+
+
 # Validation
 
 

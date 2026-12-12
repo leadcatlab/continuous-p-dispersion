@@ -399,6 +399,24 @@ class Container:
             return bool(signs[candidates & (smallest > 0)].sum() == 1)
         raise RuntimeError(f'The point {point} is on the side of a tetrahedron from both origins.')
 
+    def sample(self, n: int, rng: np.random.Generator) -> np.ndarray:
+        """
+        Pick random points strictly inside the container, each part of it being as likely as any other of the same
+        volume. Points are drawn from the bounding box, and those outside the container are thrown away.
+
+        :param n: The number of points.
+        :param rng: The random generator. The same seed gives the same points.
+        :return: The points, one per row.
+        """
+        vertices = np.concatenate([face._edges[0] for face in self.faces])
+        low, high = vertices.min(axis=0), vertices.max(axis=0)
+        points = []
+        while len(points) < n:
+            point = rng.uniform(low, high)
+            if self.contains(point):
+                points.append(point)
+        return np.array(points).reshape(n, 3)
+
     @classmethod
     def from_json(cls, path: str | PathLike[str]) -> 'Container':
         """
