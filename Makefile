@@ -9,7 +9,7 @@
 #   make submission  flat LaTeX source zip for Editorial Manager, test-compiled
 #                  (paper/submission.zip; build the PDF and check it first)
 #   make watch     continuous rebuild on save
-#   make clean     remove LaTeX build artifacts
+#   make clean     remove LaTeX build artifacts and Python __pycache__ folders
 #   make format    format the Python code and fix what ruff can (ruff.toml)
 #   make lint      check formatting and lint, change nothing
 #
@@ -105,6 +105,7 @@ check:
 clean:
 	cd $(PAPERDIR) && latexmk -C $(PAPER).tex 2>/dev/null || true
 	cd $(PAPERDIR) && rm -f *.aux *.log *.out *.blg *.fls *.fdb_latexmk *.synctex.gz *.bak* *Notes.bib
+	find . -path ./.venv -prune -o -path ./.git -prune -o -name __pycache__ -type d -prune -exec rm -rf {} +
 
 distclean: clean
 	rm -rf $(PAPERDIR)/generated
