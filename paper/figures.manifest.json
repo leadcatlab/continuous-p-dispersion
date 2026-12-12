@@ -243,7 +243,11 @@
     "active_footpoints_in_hbox2",
     "active_planes_for_hbox",
     "active_planes_for_hbox2",
+    "container_distance",
+    "envelope_envelope",
+    "envelope_motion",
     "global_optimization_algorithm_visualization",
+    "signed_tetrahedra",
     "tabu_search"
   ],
   "pending": {}

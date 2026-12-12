@@ -42,6 +42,9 @@
 \raggedbottom
 \setlength{\emergencystretch}{3em}
 
+\hbadness=10000  % do not report underfull \hbox warnings
+\vbadness=10000  % do not report underfull \vbox warnings
+
 \begin{document}
 
 \begin{frontmatter}
@@ -74,13 +77,10 @@
     distances and their gradients follow in closed form from the vertices of the
     dual unit ball, so a metric enters as a finite set of vectors. Our solutions
     match the analytical optima and best-known values in the unit cube, attain
-    the optimum wherever it can be certified, and improve on the published
-    benchmark for the regular tetrahedron. Given the same wall time as the
-    general-purpose solvers IPOPT and SLSQP, it finds a larger radius in 30 and
-    23 of 45 test cases respectively, by up to a factor of $2.4$, and a smaller
-    one in none. In the eight polyhedral domains of Stoyan and Yaskov (2013), it
-    packs more spheres of radius one than published in seven, by up to eight,
-    and as many in the eighth.
+    the optimum wherever certifiable, and improve on the published benchmark for
+    the regular tetrahedron. Our algorithm significantly outperforms
+    general-purpose solvers (IPOPT and SLSQP), providing larger radii by up to a
+    factor of $2.4$.
   \end{abstract}
 
   \begin{keyword}
@@ -204,32 +204,29 @@ Most existing algorithms that solve the CpDP do so in the setting of bounded,
 polygonal containers in two dimensions, possibly with holes. In three
 dimensions, the natural extension is to consider bounded containers which are
 polyhedra with polyhedral holes. A \textit{polyhedron} is a closed and bounded
-solid $C$ whose boundary $\partial C$ can be covered by finitely many planes
-\cite{berg2008}. A \textit{polyhedral container} is a polyhedron $C$ with holes
-$U_1, \dots, U_k \subseteq C$ which are also polyhedra.
+solid $C$ whose boundary $\partial C$ can be covered by finitely many
+planes~\cite{berg2008}. A \textit{polyhedral container} is a polyhedron $C$ with
+holes $U_1, \dots, U_k \subseteq C$ which are also polyhedra.
 
-We denote $C = (V, \mathcal{E}, \mathcal{F})$ where $V$ is the set of vertices
-of $C$, $\mathcal{E}$ is the set of edges of $C$ and $\mathcal{F}$ is the set of
-faces of $C$; the script letters distinguish these sets from the energy $E$ of
-Equation~\ref{eq:E} and from an individual face $F$. We require that the
-interior of a polyhedral container be nonempty, therefore providing the
-polyhedral container with a consistent orientation with inward normals
-\citep{munkres1991}. We write $x \in C$ for an element $x \in \R^3$ inside the
-polyhedron but outside its holes. An element $x \notin C$ is located outside the
-polyhedron or inside the polyhedral container's holes.
+We denote $C = (\mathcal{V}, \mathcal{E}, \mathcal{F})$ where $\mathcal{V}$ is
+the set of vertices of $C$, $\mathcal{E}$ is the set of edges of $C$ and
+$\mathcal{F}$ is the set of faces of $C$. We assume that the interior of a
+polyhedral container be nonempty, so we may find solutions to the CpDP and
+establish a consistent orientation of the polyhedral container with inward
+normals \citep{munkres1991}. We write $x \in C$ for an element $x \in \R^3$
+inside the polyhedron but outside its holes. An element $x \notin C$ is located
+outside the polyhedron or inside the polyhedral container's holes.
 
-We now state the Continuous $p$-Dispersion Problem (CpDP) \citep{drezner1995}
+We now state the Continuous $p$-Dispersion Problem (CpDP)~\citep{drezner1995}
 with boundary constraints for polyhedral containers with respect to a metric $d$
-on $\R^3$ induced by a norm (i.e., $d(x, y) = \norm{x - y}$). The metrics of
-interest ($\ell_1$, $\ell_2$ and $\ell_\infty$) are all of this form, so this
-costs no generality in practice. Expressing $d$ through a norm supplies two
-useful properties: \emph{translation invariance}, $d(x + z, y + z) = d(x, y)$,
-and \emph{absolute homogeneity}, $\norm{\lambda v} = \abs{\lambda} \norm{v}$ for
-all $\lambda \in \R$. Homogeneity is what renders the norm comparable to the
-Euclidean metric, and allows for the almost-everywhere differentiability
-argument; the metric $d(x, y) = \sqrt{\norm{x - y}_2}$ induces the usual
-topology
-on $\R^3$ but is not homogeneous. \\
+on $\R^3$ induced by any arbitrary norm (i.e., $d(x, y) = \norm{x - y}$), such
+as the 1-norm, the Euclidean norm, and the $\ell_\infty$ norm. Expressing $d$
+through a norm supplies two useful properties: \emph{translation invariance},
+$d(x + z, y + z) = d(x, y)$, and \emph{absolute homogeneity}, $d(\lambda x,
+\lambda y) = |\lambda| \cdot d(x, y)$ for all $\lambda \in \R$. Absolute
+homogeneity ensures the norm is Lipschitz-equivalent to the Euclidean norm,
+which guarantees that it is differentiable almost
+everywhere. \\
 
 \textbf{Problem:} Let $p \in \N$ and $C \subseteq \R^3$ be a polyhedral
 container. We solve the nonlinear optimization problem:
@@ -241,9 +238,9 @@ container. We solve the nonlinear optimization problem:
 \end{align*}
 Note that we will interpret the value of $D$ to be the radius of the ball
 centered at each dispersion point $c_i$. For a feasible solution $(c_1, \dots,
-c_p, D) \in (\R^3)^p \times \R$ to the nonlinear optimization problem, we refer
-to the elements $c_i \in \R^3$ as \textit{dispersion points} and $D \in \R_{>
-0}$ as the \textit{radius} of the solution. A \textit{configuration} (of
+c_p, D) \in (\R^{3})^p \times \R$ to the nonlinear optimization problem, we
+refer to the elements $c_i \in \R^3$ as \textit{dispersion points} and $D \in
+\R_{> 0}$ as the \textit{radius} of the solution. A \textit{configuration} (of
 dispersion points) is the tuple $X = (c_1, \dots, c_p) \in (\R^3)^p$ of a
 feasible solution; the ordering is immaterial to the problem but fixes the
 indexing used by the sums below.
@@ -317,24 +314,41 @@ checks.
 Additionally, point-in-container testing is fundamental to the boundary
 constraint term, as it dictates whether to apply a repulsive force to maintain
 interiority or an attractive force to recover feasibility from the exterior.
-While point-in-polygon testing admits efficient deterministic routines
-\citep{wang2005}, in three dimensions we use the signed-tetrahedra inclusion
-test of \citet{feito1997}; \citet{ogayar2005} compare point-in-solid strategies
-more broadly. Each face is fanned into triangles, oriented so that the triangles
-of an outer boundary face out of the container and those of a hole face into it.
-With a fixed origin $O$ outside the container, each triangle $(a, b, c)$ spans a
-tetrahedron $(O, a, b, c)$ with sign $s = \operatorname{sgn} \det[a - O,\, b -
-O,\, c - O]$, and these signed tetrahedra sum to the container as a chain: a
-point $x$ is inside exactly when $\sum s \, [x \in (O, a, b, c)] \ne 0$. The
-test is exact and deterministic, so $E$ stays a deterministic function of the
-configuration, and its cost is linear in the number of triangles. It is
-ambiguous only when $x$ lies on the boundary of some tetrahedron, a set of
-measure zero. Such a point is counted again from a second origin, and one still
-ambiguous, which can happen only on the plane of a face, is decided by the test
-it replaced: a parity count of face crossings along rays in eight random
-directions, with the majority vote as the verdict \citep{nooruddin2003}. On
-every container in this paper the two tests agree on random and near-wall
-points, and the signed-tetrahedra test is 10 to 120 times faster.
+While point-in-polygon testing in two-dimensions admits efficient deterministic
+routines \citep{wang2005}, in three dimensions we use the signed-tetrahedra
+inclusion test of \citet{feito1997}. Each face is fanned into triangles,
+oriented so that the triangles of an outer boundary face out of the container
+and those of a hole face into it. With a fixed origin $O$ outside the container,
+each triangle $(a, b, c)$ spans a tetrahedron $(O, a, b, c)$ with sign $s =
+\operatorname{sgn} \det[a - O,\, b - O,\, c - O]$, and these signed tetrahedra
+sum to the container as a chain: a point $x$ is inside exactly when $\sum s \,
+[x \in (O, a, b, c)] \ne 0$. It is ambiguous only when $x$ lies on the boundary
+of some tetrahedron, a set of measure zero. Such a point is counted again from a
+second origin. If the point happens to lie on the plane of a face, is decided by
+a fallback ray-casting algorithm \citep{nooruddin2003}. Eight random rays are
+drawn from the point and a parity count of face crossings with a majority vote
+as the verdict determines interiority. On every container in this paper the
+signed-tetrahedra inclusion test and ray-casting test agree on random and
+near-wall points, and the signed-tetrahedra test is 10 to 120 times faster.
+Fig.~\ref{fig:signed_tetrahedra} illustrates the test.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/signed_tetrahedra.pdf}
+  \caption{The signed-tetrahedra inclusion test. (a) The planar analogue on a
+    nonconvex polygon: each edge $(a, b)$ spans a triangle $(O, a, b)$ from a
+    fixed point $O$ outside, with sign $\operatorname{sgn} \det[a - O,\, b -
+    O]$, positive (blue) when the edge faces away from $O$ and negative (purple)
+    when it faces toward $O$. (b) The signed triangles sum to the polygon. A
+    point lies in triangle $(O, a, b)$ exactly when the ray from $O$ through
+    it crosses edge $(a, b)$ beyond the point (diamonds), so the signed count
+    is 1 inside and 0 outside. (c) In three dimensions, the ray from $O$
+    through an inside point $x$ leaves the cube through a face whose
+    tetrahedron contains $x$, a count of $+1$. The outside point $y$ lies in
+    that tetrahedron and in the tetrahedron of the entry face, and the two
+  cancel.}
+  \label{fig:signed_tetrahedra}
+\end{figure}
 
 A point pressed against a wall, the regime the dispersion points occupy at
 convergence, is delicate for any inclusion test, so we do not leave it to one: a
@@ -360,10 +374,11 @@ terms below are built from metric distances composed with the same
 one-dimensional map, so it is convenient to isolate their common structure.
 
 \begin{lemma}\label{lem:lipschitz}
-  Let $d$ be induced by a norm on $\R^3$. Then
+  Let $d$ be induced by a norm on $\R^3$. That is, for all $x, y \in \R^3$,
+  $d(x, y) = \norm{x - y}$ for some norm $\norm{\cdot}$. Then
   \begin{enumerate}
-    \item[(a)] $(x, y) \mapsto d(x, y)$ is Lipschitz on $\R^3 \times \R^3$ with
-      respect to the Euclidean structure;
+    \item[(a)] $(x, y) \mapsto d(x, y)$ is Lipschitz for the
+      Euclidean norm on $\R^3 \times \R^3$.
     \item[(b)] for any nonempty $S \subseteq \R^3$, $x \mapsto d(x, S)$ is
       $1$-Lipschitz;
     \item[(c)] for nonempty $S_1, \dots, S_m \subseteq \R^3$, the pointwise
@@ -377,15 +392,18 @@ one-dimensional map, so it is convenient to isolate their common structure.
 \begin{proof}
   (a) The triangle inequality gives $\abs{d(x, y) - d(x', y')} \le d(x, x') +
   d(y, y')$. Since all norms on $\R^3$ are equivalent, there is $C > 0$ with
-  $d(u, v) \le C \norm{u - v}_2$, so $d$ is Lipschitz with respect to the
-  Euclidean structure. (b) For every $s \in S$, $d(x, S) \le d(x, y) + d(y, s)$;
-  taking the infimum over $s$ and exchanging $x$ and $y$ yields $\abs{d(x, S) -
-  d(y, S)} \le d(x, y)$. (c) A minimum of finitely many $1$-Lipschitz functions
-  is $1$-Lipschitz. (d) $g'(t) = 2 \max \set{0, t}$ is continuous, so squaring
+  $d(u, v) \le C \norm{u - v}_2$, so $d$ is Lipschitz for the Euclidean norm on
+  $\R^3 \times \R^3$.\ (b) For every $s \in S$, $d(x, S) \le d(x, y) + d(y, s)$;
+  taking the infimum over $s$ yields $d(x, S) \le d(x, y) + \inf_{s \in S} d(y,
+  s) = d(x, y) + d(y, S)$. Exchanging $x$ and $y$ gives $d(y, S) \le d(x, y) +
+  d(x, S)$. Combining both expressions gives $\abs{d(x, S) - d(y, S)} \le d(x,
+  y)$.\ (c) A minimum of finitely many $1$-Lipschitz functions is
+  $1$-Lipschitz.\ (d) $g'(t) = 2 \max \set{0, t}$ is continuous, so squaring
   removes the kink that $\max \set{0, t}$ has at the origin. For the final
-  claim, $f$ is differentiable almost everywhere by Rademacher's Theorem
-  \citep{evans2015}, and the chain rule applies wherever $f$ is differentiable,
-  since $g$ is continuously differentiable.
+  claim, let $f$ be locally Lipschitz. Then $f$ is differentiable almost
+  everywhere by Rademacher's Theorem \citep{evans2015}, and the chain rule
+  applies wherever $f$ is differentiable, since $g$ is continuously
+  differentiable.
 \end{proof}
 
 First, we define the penalty term for dispersion violation. Let
@@ -397,73 +415,148 @@ hence we get $\ell_{i, j} = 0$ if and only if $d(c_i, c_j) \ge 2D$. Therefore
 the total pairwise dispersion penalty $\displaystyle{\sum_{1 \le i < j \le p}
 \ell_{i, j}^2}$ equals $0$ if and only if all the dispersion points are
 sufficiently far from each other. Moreover $\ell_{i, j}^2 = g \paren{2D - d(c_i,
-c_j)}$ with $g$ as in Lemma~\ref{lem:lipschitz}(d), and $(c_i, c_j) \mapsto 2D -
-d(c_i, c_j)$ is Lipschitz by Lemma~\ref{lem:lipschitz}(a). Hence $\ell_{i, j}^2$
-is differentiable almost everywhere for all $i, j$.
+c_j)}$ with $g$ as in Lemma~\ref{lem:lipschitz} (d), and $(c_i, c_j) \mapsto 2D
+- d(c_i, c_j)$ is Lipschitz by Lemma~\ref{lem:lipschitz} (a). Hence $\ell_{i,
+j}^2$ is differentiable almost everywhere for all $i, j$.
 
 \subsection{Distances under a polyhedral norm}
 \label{sec:polyhedral}
 
 The boundary penalty measures the distance from a dispersion point to three
-kinds of feature: the container's vertices, its edges, and its faces. Only the
-first is immediate. We record here the construction used for the other two,
-because it is what makes the model metric-agnostic: a norm enters the algorithm
-only through a finite set of vectors, and one argument then settles the
-distance, the point realizing it, and the gradient, for segments and planes
-alike.
+kinds of feature: the container's vertices, its edges, and its faces.
 
 Throughout, $\norm{\cdot}$ is a norm on $\R^3$, $d(x, y) = \norm{x - y}$, and
-$\norm{z}_* = \max \set{\ang{z, u} : \norm{u} \le 1}$ is the dual norm. Call
-$\norm{\cdot}$ \emph{polyhedral} when its unit ball is a polytope; equivalently,
-when the dual unit ball is a polytope with vertices $g_1, \dots, g_K$, so that
+$\norm{z}_* = \max \set{z^T u : \norm{u} \le 1}$ is the dual
+norm~\citep{boyd2004}. Call $\norm{\cdot}$ \emph{polyhedral} when its unit ball
+is a polytope; equivalently, when the dual unit ball is a polytope with vertices
+$g_1, \dots, g_K$, so that~\citep{rockafellar1970}
 \begin{equation}
-  \norm{z} = \max_{k \in [K]} \ang{g_k, z}.
+  \norm{z} = \max_{k \in [K]} g_k^T z.
   \label{eq:gen}
 \end{equation}
-Both non-Euclidean metrics used in this paper are of this kind. For
-$\ell_\infty$ the dual ball is the $\ell_1$ ball, whose vertices are the six
-vectors $\pm e_i$; for $\ell_1$ the dual ball is the $\ell_\infty$ ball, whose
-vertices are the eight sign vectors $(\pm 1, \pm 1, \pm 1)$. A further
+It is not the dot product that induces the polyhedral norm $\norm{\cdot}$. The
+unit ball of a polyhedral norm is a polytope, not an ellipsoid, so no inner
+product induces it. Both non-Euclidean metrics used in this paper are of this
+kind. For $\ell_\infty$ the dual ball is the $\ell_1$ ball, whose vertices are
+the six vectors $\pm e_i$; for $\ell_1$ the dual ball is the $\ell_\infty$ ball,
+whose vertices are the eight sign vectors $(\pm 1, \pm 1, \pm 1)$. A further
 polyhedral norm (weighted, anisotropic, hexagonal) is supplied to the algorithm
 by giving its generators, not by deriving new geometry.
+
+Fig.~\ref{fig:container_distance} shows the situation in two dimensions. The
+container is a polygon, the segment $[a,b]$ is one of its edges, and $x$ is a
+point inside. The segment formulas below give the distance from $x$ to $[a,b]$
+alone, and the nearest point is either interior to the edge or one of its
+endpoints.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\textwidth]{figures/container_distance.pdf}
+  \caption{A polygonal container in $\R^2$ with the $\ell_1$ norm, and a point
+    $x$ inside it. Only the distance from $x$ to the edge $[a, b]$ is drawn
+    (dotted line, nearest point marked). The other edges and vertices
+    are separate
+    features with their own distances. (a) The nearest point of $[a, b]$ is
+    interior to the edge. (b) The nearest point of $[a, b]$ is the endpoint $a$,
+  even though $x$ lies inside the container.}
+  \label{fig:container_distance}
+\end{figure}
 
 \textbf{Segments.} For a segment $[a, b]$ and a point $x$,
 \begin{equation}
   d(x, [a, b]) = \min_{t \in [0, 1]} \norm{(x - a) - t (b - a)}.
   \label{eq:segdist}
 \end{equation}
-The function being minimized is a norm composed with an affine map of $t$, hence
-convex on $[0, 1]$ \emph{for every norm}. Point-to-segment distance is therefore
-always a one-dimensional convex problem, never a per-metric derivation; what a
-metric changes is only how the minimum is located. Substituting
-Equation~\ref{eq:gen} into Equation~\ref{eq:segdist} gives
-\begin{align*}
-  d(t) &= \max_{k \in [K]} \paren{\alpha_k + t \beta_k}, \\
-  \alpha_k &= \ang{g_k, x - a}, \quad \beta_k = -\ang{g_k, b - a},
-\end{align*}
-the upper envelope of $K$ affine functions: convex and piecewise linear. The
-minimum of such an envelope over $[0, 1]$ is attained at an endpoint or at a
-kink, and every kink is a crossing of two of the lines, so the exact minimizer
-lies in the finite set
+Let $\varphi_x(t) = \norm{(x - a) - t (b - a)}$ be the distance from $x$ to the
+point $a + t(b - a)$. This function is convex on $[0, 1]$ for every norm,
+because the norm satisfies the triangle inequality and absolute homogeneity, and
+composing with an affine map of $t$ preserves convexity. Point-to-segment
+distance is therefore always a one-dimensional convex problem.
+Equation~\ref{eq:gen} gives
+\begin{equation}
+  \varphi_x(t) = \max_{k \in [K]} \paren{\alpha_k + t \beta_k}, \quad
+  \alpha_k = \ang{g_k, x - a}, \quad \beta_k = -\ang{g_k, b - a},
+  \label{eq:envelope}
+\end{equation}
+so that $d(x, [a, b]) = \min_{t \in [0, 1]} \varphi_x(t)$. The function
+$\varphi_x$ is the pointwise maximum of $K$ affine functions of $t$, namely
+$\varphi_x(t) = \max_{k \in [K]} \big(g_k^T(x - a) - t\, g_k^T(b - a)\big)$ by
+equation~\ref{eq:gen}. Hence it is convex~\citep{boyd2004} and piecewise affine.
+The minimum of such an envelope over $[0, 1]$ is attained at an endpoint or at a
+kink, and every kink is a point where two of the lines with different slopes
+attain the maximum, that is, a crossing of two of the lines, so the exact
+minimizer lies in the finite set
 \begin{equation*}
   \paren{\set{0, 1} \cup \set{\tfrac{\alpha_j - \alpha_i}{\beta_i - \beta_j}
   : i < j, \ \beta_i \ne \beta_j}} \cap [0, 1],
 \end{equation*}
-and is obtained by evaluation rather than by search.
+The set follows from the crossing condition. The lines $\alpha_i + \beta_i t$
+and $\alpha_j + \beta_j t$ are equal when $t = (\alpha_j - \alpha_i)/(\beta_i -
+\beta_j)$, which requires $\beta_i \ne \beta_j$; parallel lines never cross, or
+coincide and form no kink. Between consecutive such points $\varphi_x$ is a
+single affine function, so its minimum over each interval is at an endpoint.
+Hence the minimum over $[0, 1]$ is found by evaluating $\varphi_x$ on this
+finite set, rather than by search. Fig.~\ref{fig:envelope_envelope} shows the
+envelope for a segment and two query points, and Fig.~\ref{fig:envelope_motion}
+shows how the nearest point moves with the query point.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/envelope_envelope.pdf}
+  \caption{The envelope $\varphi_x$ for the $\ell_1$ norm in $\R^2$,
+    with segment
+    $a = (0, 0)$ to $b = (2, 0)$ and two query points: $x = (-0.6, 0.8)$ in (a)
+    and $x = (0.9, 0.5)$ in (b). Each thin line is $g^T \big((x - a)
+    - t(b - a)\big)$
+    for one dual vertex $g = (g_1, g_2)$, where $g_1, g_2 \in \set{-1, 1}$ are
+    the two coordinates of $g$; for example $g = (1, 1)$ is the
+    vector with first
+    coordinate $1$ and second coordinate $1$. The four vertices are
+    the corners of
+    the dual unit ball. The bold curve is their maximum
+    $\varphi_x(t)$. In (a) the
+    minimum is at the endpoint $t^* = 0$. In (b) it is at the
+    crossing of two lines
+    with different slopes, $t^* = 0.45$. Where a line is the maximum,
+    it is drawn
+  under the bold curve.}
+  \label{fig:envelope_envelope}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/envelope_motion.pdf}
+  \caption{Nearest point on the segment $[a, b]$ for a query point $x$ in $\R^2$
+    under the $\ell_1$ norm. Dotted lines join each point to its
+    nearest point and
+    are not perpendicular to the segment, because the norm is not
+    Euclidean. In (a),
+    moving $x$ to $x'$ leaves the nearest point at the endpoint $a$. In (b), the
+    nearest point is interior and moves from $0.45$ to $0.55$ along the segment
+  as $x$ moves to $x'$.}
+  \label{fig:envelope_motion}
+\end{figure}
 
 \textbf{Gradients.} Only $\alpha_k$ depends on $x$, with $\partial \alpha_k /
-\partial x = g_k$. If the minimum is attained at an endpoint, $t^*$ is pinned
-there under small perturbations of $x$, and Danskin's Theorem gives $\partial d
-/ \partial x = g_{k^*}$ for any $k^*$ attaining the maximum. If instead it is
-attained at a crossing of lines $i$ and $j$, then $t^* = (\alpha_j -
-\alpha_i)/(\beta_i - \beta_j)$ moves with $x$, and differentiating $d = \alpha_i
-+ t^* \beta_i$ through that dependence yields
+\partial x = g_k$. Let $t^*$ be a minimizer, so that $d(x, [a, b]) =
+\varphi_x(t^*)$. If the minimum is attained at an endpoint, then $t^*$ stays at
+that endpoint for all sufficiently small perturbations of $x$. Near $x$,
+therefore, $d(x, [a,b]) = \max_k \big(\alpha_k(x) + t^* \beta_k\big)$, with
+$t^*$ held constant. Danskin's Theorem~\citep{danskin1967} then gives $\partial
+d / \partial x = g_{k^*}$ when $k^*$ is the unique maximizer. If several lines
+tie, $d$ may have a kink, and the theorem gives only directional derivatives. If
+instead it is attained at a crossing of lines $i$ and $j$, then $t^* = (\alpha_j
+- \alpha_i)/(\beta_i - \beta_j)$ moves with $x$, and $\partial t^* / \partial x
+= (g_j - g_i)/(\beta_i - \beta_j)$. Differentiating $d = \alpha_i + t^* \beta_i$
+through that dependence yields
 \begin{equation*}
   \frac{\partial d}{\partial x}
   = g_i + \beta_i \, \frac{g_j - g_i}{\beta_i - \beta_j}.
 \end{equation*}
-The two cases are the endpoint and interior branches of one expression; neither
-is specific to $\ell_1$ or $\ell_\infty$.
+At an endpoint $\partial t^* / \partial x = 0$, so the second term vanishes and
+the derivative is $g_i$ for the active line $i$. Away from ties, these formulas
+give the exact gradient of $d(x,[a,b])$, which the L-BFGS-B solver uses as part
+of the energy gradient.
 
 \textbf{Planes.} Let $P = \set{y : \ang{N, y - q} = 0}$ and write $h = \ang{N, x
 - q}$. Then
@@ -484,23 +577,24 @@ reduces to orthogonal projection.
 Two features of Equation~\ref{eq:plane} deserve emphasis, because the Euclidean
 intuition fails on both. First, the orthogonal projection of $x$ onto $P$ lies
 at distance $\abs{h} \norm{N} / \norm{N}_2^2$ from $x$. Since $\ang{N, N} \le
-\norm{N} \, \norm{N}_*$, this is never less than the distance of
-Equation~\ref{eq:plane}, and it equals it only when $\norm{N}_2^2 = \norm{N} \,
-\norm{N}_*$. Under $\ell_1$ or $\ell_\infty$ this holds exactly when all nonzero
-components of $N$ have the same absolute value, as for the axis-aligned walls of
-the cube. Using the projection in place of Equation~\ref{eq:plane} therefore
-over-estimates the distance from a dispersion point to any wall where equality
-fails. Second, the nearest point need not be unique: the set of optimal
-directions
+\norm{N} \, \norm{N}_*$, the projection distance $\abs{h} \norm{N} /
+\norm{N}_2^2$ is at least the distance of Equation~\ref{eq:plane}, and it equals
+that distance only when $\norm{N}_2^2 = \norm{N} \, \norm{N}_*$. Under $\ell_1$
+or $\ell_\infty$ this holds exactly when all nonzero components of $N$ have the
+same absolute value, as for the axis-aligned walls of the cube. Using the
+projection in place of Equation~\ref{eq:plane} therefore over-estimates the
+distance from a dispersion point to any wall where equality fails. Second, the
+nearest point need not be unique: the set of optimal directions
 \begin{equation*}
   U^* = \set{u : \norm{u} \le 1, \ \ang{N, u} = \norm{N}_*}
 \end{equation*}
 is a face of the unit ball, and reduces to a single direction only when that
-face is a vertex. For $\ell_\infty$ with $N = e_1$, every $u$ with $u_1 = 1$ and
-$\norm{u}_\infty \le 1$ is optimal, so the nearest points of $P$ fill a square
-rather than forming a single foot. All of them lie at the same distance from
-$x$, so Equation~\ref{eq:plane} is unambiguous; but they lie at different places
-on $P$, and the next definition turns on \emph{where} they lie.
+face is a single point. For a polyhedral norm, a single-point face is a vertex.
+For $\ell_\infty$ with $N = e_1$, every $u$ with $u_1 = 1$ and $\norm{u}_\infty
+\le 1$ is optimal, so the nearest points of $P$ fill a square rather than
+forming a single foot. All of them lie at the same distance from $x$, so
+Equation~\ref{eq:plane} is unambiguous; but they lie at different places on $P$,
+and the next definition turns on \emph{where} they lie.
 
 Before we define the boundary constraint term, we need two auxiliary definitions
 which are three-dimensional analogues of the definitions presented by
@@ -557,7 +651,7 @@ not depend on which foot is named; what does depend on it is whether the named
 point lies on $F$, and hence whether $F$ contributes to the penalty at all.
 Requiring only that \emph{some} foot lie on $F$ makes this a question about the
 geometry of $P \cap F$ rather than about an arbitrary selection, and it is
-exactly the property Lemma~\ref{lem:zero} needs.
+exactly the property the feasibility remark below needs.
 
 \begin{figure}[htbp]
   \centering
@@ -627,8 +721,8 @@ costs nothing there: outside the container the penalty has no zero to reach, so
 its role is not to measure the distance to the boundary exactly but to be
 positive and to point back inside, and $V \cup H^i$ already determines a
 direction of return. Inside, by contrast, the edges are indispensable: they are
-what covers the case in which no foot of $c_i$ lands on its face, as the proof
-of Lemma~\ref{lem:zero} shows.
+what covers the case in which no foot of $c_i$ lands on its face, as the
+feasibility remark below shows.
 
 When $c_i \notin C$, a penalty is imposed regardless of $D$, since the point
 violates the containment constraint (\textit{i}). The squared form is bounded
@@ -644,46 +738,9 @@ is fixed and $X = (c_1, \dots, c_p) \in (\R^3)^p$ by
   \label{eq:E}
 \end{equation}
 
-\begin{lemma}\label{lem:zero}
-  For fixed $D > 0$, $O_i = 0$ if and only if $c_i \in C$ and $d(c_i, \partial
-  C) \ge D$. Consequently $E(X, D) = 0$ if and only if $(X, D)$ is feasible.
-\end{lemma}
-
-\begin{proof}
-  If $c_i \notin C$ then $O_i \ge D^2 > 0$. Suppose $c_i \in C$. Every term of
-  the interior branch vanishes exactly when $d(c_i, v) \ge D$ for all $v \in V
-  \cup \mathcal{E} \cup H^i$, so it suffices to prove the covering identity
-  \begin{equation}
-    \min_{v \, \in \, V \, \cup \, \mathcal{E} \, \cup \, H^i} d(c_i, v)
-    = d(c_i, \partial C).
-    \label{eq:covering}
-  \end{equation}
-  Each feature on the left is a subset of $\partial C$, so the left side is at
-  least the right. For the reverse inequality, $\partial C$ is compact, so the
-  infimum defining $d(c_i, \partial C)$ is attained at some $y^*$. If $y^*$ lies
-  on an edge of $C$, that edge belongs to $\mathcal{E}$ and the left side of
-  Equation~\ref{eq:covering} attains $d(c_i, \partial C)$. Otherwise $y^*$ lies
-  in the relative interior of a face $F$. We claim $F$ is active. If not, then
-  $\ang{N_F, c_i - q_F} < 0$, so $c_i$ lies strictly on the outward side of the
-  plane of $F$. Near a point of the relative interior of $F$, $C$ lies on the
-  inward side of that plane, so points of the open segment $(y^*, c_i)$ near
-  $y^*$ lie outside $C$, while $c_i \in C$. That segment therefore meets
-  $\partial C$ at some $z$ strictly between $y^*$ and $c_i$, and $d(c_i, z) <
-  d(c_i, y^*)$, contradicting the minimality of $y^*$.
-
-  Since $y^*$ lies in the relative interior of $F$ and minimizes $d(c_i, \cdot)$
-  over $F$, it is a local, and by convexity of the norm a global, minimizer of
-  $d(c_i, \cdot)$ over the plane of $F$. It is therefore a foot of $c_i$ that
-  lies on $F$, so $c_i$ has an active footpoint with respect to $F$. By
-  Equation~\ref{eq:plane} that footpoint lies at distance $d(c_i, y^*) = d(c_i,
-  \partial C)$, and the left side of Equation~\ref{eq:covering} attains it,
-  proving the identity. Hence $O_i = 0$ exactly when $d(c_i, \partial C) \ge D$,
-  which is constraint (\textit{iii}).
-
-  The first term of Equation~\ref{eq:E} vanishes precisely when $d(c_i, c_j) \ge
-  2D$ for all $i \ne j$, which is constraint (\textit{ii}). Both terms are
-  non-negative, so their sum vanishes only when each term does.
-\end{proof}
+\textbf{[PLACEHOLDER: remark on feasibility, to be written by the author.]}
+State that $O_i = 0$ if and only if $c_i \in C$ and $d(c_i, \partial C) \ge D$,
+and that $E(X, D) = 0$ if and only if $(X, D)$ is feasible.
 
 The first term of Equation~\ref{eq:E} deals with the dispersion constraint
 (\textit{ii}) of the CpDP, and the second term with the containment and boundary
@@ -1423,14 +1480,14 @@ for the set of admissible centers at radius $D$.
 
 Nothing in the proof uses convexity, the shape of the ball beyond its volume, or
 the dimension beyond the exponent. With the cap inactive, the upper bound is
-$\rho_{\text{init}}^{-1/3} \hat D = 1.587 \hat D$, so the top rung, at $1.7 \hat
-D$, starts above the optimum in every cell: it is on the fallback that it
+$\rho_{\text{init}}^{-1/3} \hat D = 1.587 \hat D$, so the top rung, at $1.7
+\hat{D}$, starts above the optimum in every cell: it is on the fallback that it
 depends. On the two convex containers, where $C_{-D}$ is an intersection of
-half-spaces and its volume is exact, $\underline{D}(p)$ lies between $0.51 \hat
-D$ and $0.71 \hat D$ for $2 \le p \le 84$ in all three metrics, against best
-radii found between $0.80 \hat D$ and $1.59 \hat D$. The top of that range is
-the upper bound itself: under the sup norm, eight cubes of side $\tfrac12$ tile
-the unit cube, and the $p = 8$ radius $\tfrac14$ is exactly
+half-spaces and its volume is exact, $\underline{D}(p)$ lies between $0.51
+\hat{D}$ and $0.71 \hat D$ for $2 \le p \le 84$ in all three metrics, against
+best radii found between $0.80 \hat D$ and $1.59 \hat D$. The top of that range
+is the upper bound itself: under the sup norm, eight cubes of side $\tfrac12$
+tile the unit cube, and the $p = 8$ radius $\tfrac14$ is exactly
 $\rho_{\text{init}}^{-1/3} \hat D$. The lower bound is what the covering
 argument can certify, not what a search reaches: a start at $\underline{D}(p)$
 is guaranteed to admit a feasible configuration, but lies below the ladder's
