@@ -37,21 +37,24 @@ help:
 
 all: paper
 
-# Without $(SWEEP) (a sweep not yet finished) the committed figures stay and
-# each missing generated table becomes a placeholder, so the PDF still builds.
+# Without $(SWEEP) (a sweep not yet finished), or without the tsgo commands
+# (v3.0 rewrite in progress), the committed figures stay and each missing
+# generated table becomes a placeholder, so the PDF still builds.
 figures:
-	@if [ -f $(SWEEP) ]; then \
+	@if [ ! -x $(PY)/tsgo-figures ]; then \
+	  echo "figures: tsgo-figures not installed; keeping the committed figures"; \
+	elif [ -f $(SWEEP) ]; then \
 	  $(PY)/tsgo-figures --sweep $(SWEEP) --figures $(PAPERDIR)/figures \
 	    --only-in $(PAPERDIR)/$(PAPER).tex; \
 	else echo "figures: no $(SWEEP) yet; keeping the committed figures"; fi
 
 tables:
-	@if [ -f $(SWEEP) ]; then \
+	@if [ -f $(SWEEP) ] && [ -x $(PY)/tsgo-stats ] && [ -x $(PY)/tsgo-tables ]; then \
 	  $(PY)/tsgo-stats --sweep $(SWEEP) --csv supplement/tables/summary_stats.csv \
 	                   --latex $(PAPERDIR)/generated/summary.tex && \
 	  $(PY)/tsgo-tables --sweep $(SWEEP) --out $(PAPERDIR)/generated; \
 	else \
-	  echo "tables: no $(SWEEP) yet; placeholders for missing tables"; \
+	  echo "tables: no $(SWEEP) or tsgo commands yet; placeholders for missing tables"; \
 	  mkdir -p $(PAPERDIR)/generated; \
 	  for t in $$(grep -o 'input{generated/[^}]*}' $(PAPERDIR)/$(PAPER).tex | sed 's/input{generated\/\(.*\)}/\1/'); do \
 	    [ -f $(PAPERDIR)/generated/$$t.tex ] || \
@@ -92,7 +95,9 @@ watch:
 
 # Check the manuscript against the results without building anything.
 check:
-	$(PY)/tsgo-figures --sweep $(SWEEP) --only-in $(PAPERDIR)/$(PAPER).tex --list
+	@if [ -x $(PY)/tsgo-figures ]; then \
+	  $(PY)/tsgo-figures --sweep $(SWEEP) --only-in $(PAPERDIR)/$(PAPER).tex --list; \
+	else echo "check: tsgo-figures not installed; checking figure files only"; fi
 	@cd $(PAPERDIR) && grep -o '\\includegraphics\[[^]]*\]{[^}]*}' $(PAPER).tex \
 	  | sed 's/.*{\(.*\)}/\1/' | sort -u | while read f; do \
 	    [ -f "$$f" ] || [ -f "$$f.png" ] || echo "  MISSING FIGURE: $$f"; done; true
@@ -105,7 +110,7 @@ distclean: clean
 	rm -rf $(PAPERDIR)/generated
 
 # Python code: ruff, configured in ruff.toml (single quotes, sorted imports,
-# pyupgrade to 3.11, bugbear). `format` rewrites files; `lint` only reports.
+# pyupgrade to 3.13, bugbear). `format` rewrites files; `lint` only reports.
 format:
 	$(PY)/ruff check --fix --exit-zero .
 	$(PY)/ruff format .

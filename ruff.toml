@@ -1,5 +1,5 @@
 # Formatting and linting: `make format` (format + autofix), `make lint` (check only).
-target-version = "py311"
+target-version = "py313"
 line-length = 100
 extend-exclude = [".ipopt", "jobs", "paper", "supplement"]
 
@@ -13,7 +13,7 @@ select = [
   "F",        # pyflakes
   "I",        # import sorting
   "Q",        # quotes (agrees with the formatter: single inline, double docstrings)
-  "UP",       # pyupgrade, to 3.11
+  "UP",       # pyupgrade, to 3.13
   "B",        # bugbear
   "C4",       # comprehensions
   "SIM",      # simplifications

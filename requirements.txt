@@ -1,4 +1,5 @@
-# Exact environment for reproducing published results. Python 3.11.11.
+# Exact environment for the v3.0 solver. Python 3.13.2 (matches the grid).
+# Published results were produced on Python 3.11.11; see supplement/COMMIT.
 # Direct dependencies are declared in pyproject.toml; this file additionally
 # pins the transitive closure so a fresh install reproduces the solver bit-for-bit.
 #
