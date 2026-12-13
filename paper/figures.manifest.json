@@ -244,13 +244,18 @@
     "active_planes_for_hbox",
     "active_planes_for_hbox2",
     "container_distance",
+    "dual_norm",
+    "energy",
     "envelope_envelope",
     "envelope_motion",
+    "face_opening",
     "face_projection",
     "global_optimization_algorithm_visualization",
     "layered_polygon",
+    "plane_distance",
     "signed_tetrahedra",
-    "tabu_search"
+    "tabu_search",
+    "turning_direction"
   ],
   "pending": {}
 }
