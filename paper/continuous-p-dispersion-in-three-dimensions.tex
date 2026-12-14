@@ -621,8 +621,8 @@ gradients can be computed numerically using finite differences.
 
 The second piece of constraint violation is due to violation with the boundary
 conditions, i.e., the distance between a dispersion point and the boundary of
-the container is less than $D > 0$. We define the boundary violation
-contribution for a single ball as
+the container as shown in Figure~\ref{fig:boundary_energy}. We define the
+boundary violation contribution for a single ball as
 \begin{equation}\label{eq:Oi}
   O_i =
   \begin{cases}
@@ -645,7 +645,7 @@ O_i$.
     length. (a) The center is at least $D$ from the wall, so $O_i = 0$. (b) The
     ball crosses the wall, but its center is still inside. (c) The center is the
     same distance from the wall as in (b), but outside the container, so $O_i$
-    is much larger.}\label{fig:boundary_energy}
+  is much larger.}\label{fig:boundary_energy}
 \end{figure}
 
 Note that the derivative of $O_i$ with respect to $c_i$ is given by
