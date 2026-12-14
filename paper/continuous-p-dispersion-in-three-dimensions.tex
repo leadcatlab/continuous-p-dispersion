@@ -684,6 +684,125 @@ function is that $E(X, D) = 0$ if and only if the configuration $X$ is feasible
 for the given $D > 0$ to the CpDP. Therefore, minimizing $E(X, D)$ drives the
 configuration towards feasibility.
 
+\begin{lemma}\label{lem:energy-differentiable}
+  For a fixed $D > 0$, the map $X \mapsto E(X, D)$ is differentiable almost
+  everywhere.
+\end{lemma}
+
+\begin{proof}
+  By Rademacher's Theorem~\cite{evans2015}, a locally Lipschitz function on
+  $\R^{3p}$ (where $p$ is the number of points in the configuration) is
+  differentiable almost everywhere, so it suffices to show that $X \mapsto E(X,
+  D)$ is locally Lipschitz.
+
+  First we need to show that if a function $f$ is locally Lipschitz, then $\max
+  \{0, f \}^2$ is also locally Lipschitz. Let $L$ be a local Lipschitz constant
+  for $f$ on $U := B_r^o(z)$ for arbitrary $z$ in the domain of $f$. For any $x
+  \in U$, we have
+  \begin{align*}
+    \abs{f(x)} & = \abs{f(z) + f(x) - f(z)} \\
+    & \le \abs{f(z)} + \abs{f(x) - f(z)} \\
+    & \le \abs{f(z)} + L \norm{x - z} \\
+    & \le \abs{f(z)} + L r.
+  \end{align*}
+  Therefore, $f$ is bounded on $U$. Define $M = \abs{f(z)} + L r$. Then for any
+  $x, y \in U$, let $a = \max \{0, f(x) \}$ and $b = \max \{0, f(y) \}$,
+  \begin{align*}
+    \abs{a^2 - b^2} &= \abs{a - b} \abs{a + b} = (a + b) \abs{a - b} \\
+    & \le (|f(x)| + |f(y)|) \abs{f(x) - f(y)} \\
+    & \le 2 M L \norm{x - y}.
+  \end{align*}
+  Therefore, $\max \{0, f \}^2$ is Lipschitz on $U$, and thus locally Lipschitz.
+
+  Next, we will show that $\ell_{ij}$ is locally Lipschitz in $X$. From the
+  above result, it suffices to show that $g(X) = 2D - \norm{c_i - c_j}$ is
+  locally Lipschitz in $X$. Let $X$ and $X'$ be two configurations and fix $i <
+  j$. Define
+  \[
+    \norm{X - X'} := \sum_{k = 1}^p \norm{c_k - c_k'}.
+  \]
+  Then,
+  \begin{align*}
+    \abs{g(X) - g(X')} & = \abs{(2D - \norm{c_i - c_j}) - (2D -
+    \norm{c_i' - c_j'})} \\
+    & = \abs{\norm{c_i - c_j} - \norm{c_i' - c_j'}} \\
+    & \le \norm{(c_i - c_j) - (c_i' - c_j')}  \qquad \text{ by
+    reverse triangle inequality} \\
+    & = \norm{(c_i - c_i') - (c_j - c_j')} \\
+    & \le \norm{c_i - c_i'} + \norm{c_j - c_j'} \le \sum_{k = 1}^p
+    \norm{c_k - c_k'} = \norm{X - X'}.
+  \end{align*}
+  Therefore, $g(X)$ is locally Lipschitz in $X$, and consequently, $\ell_{ij}$
+  is locally Lipschitz in $X$.
+
+  Lastly, we will show that $O_i$ is locally Lipschitz in $X$. Define
+  \[
+    s_i(X) =
+    \begin{cases}
+      d(c_i, \partial C) & \text{if } c_i \in C, \\
+      -d(c_i, \partial C) & \text{if } c_i \notin C \\
+    \end{cases}
+  \]
+  From the first result, it suffices to show that $S(X) = D - s_i(X)$ is locally
+  Lipschitz in $X$ as $O_i = \max \{0, D - s_i(X) \}^2$. Let $X$ and $X'$ be two
+  configurations and fix $i$. There are two cases to consider: $c_i$ and $c_i'$
+  are on the same side of $\partial C$ or on opposite sides.
+
+  In the first case, we consider the scenario where $c_i$ and $c_i'$ are on the
+  same side of $\partial C$. Without loss of generality, assume that both $c_i$
+  and $c_i'$ are inside $C$. Then,
+  \begin{align*}
+    \abs{S(X) - S(X')} & = \abs{s_i(X) - s_i(X')} \\
+    & = \abs{d(c_i, \partial C) - d(c_i', \partial C)} \\
+    & \le \norm{c_i - c_i'} \le \sum_{k = 1}^p \norm{c_k - c_k'} =
+    \norm{X - X'}.
+  \end{align*}
+  To obtain the first inequality, we find $y' \in \partial C$ nearest to $c_i'$.
+  Then
+  \[
+    d(c_i, \partial C) \le \norm{c_i - y'} \le \norm{c_i - c_i'} + \norm{c_i' -
+    y'} \le \norm{c_i - c_i'} + d(c_i', \partial C).
+  \]
+  Similarly, we can find $y \in \partial C$ nearest to $c_i$ and obtain
+  \[
+    d(c_i', \partial C) \le \norm{c_i' - y} \le \norm{c_i' - c_i} + d(c_i,
+    \partial C).
+  \]
+  Combining these two inequalities gives
+  \[
+    \abs{d(c_i, \partial C) - d(c_i', \partial C)} \le \norm{c_i - c_i'}.
+  \]
+
+  Assume now that $c_i$ and $c_i'$ are on different sides of $\partial C$.
+  Without loss of generality, assume that $c_i$ is inside $C$ and $c_i'$ is
+  outside $C$. Then,
+  \begin{align*}
+    \abs{S(X) - S(X')} & = \abs{(D - s_i(X)) - (D - s_i(X'))} \\
+    & = \abs{s_i(X) - s_i(X')} \\
+    & = \abs{d(c_i, \partial C) + d(c_i', \partial C)} \\
+    & \le \norm{c_i - c_i'} \le \sum_{k = 1}^p \norm{c_k - c_k'} =
+    \norm{X - X'}.
+  \end{align*}
+  To obtain the first inequality, we analyze the segment connecting $c_i \in C$
+  and $c_i' \notin C$. There must exist a point $y \in \partial C$ on the
+  segment. Therefore
+  \[
+    d(c_i, \partial C) + d(c_i', \partial C) \le \norm{c_i - y} + \norm{y -
+    c_i'} \le \norm{c_i' - c_i}.
+  \]
+
+  Therefore, $S(X)$ is locally Lipschitz in $X$, and consequently, $O_i$ is
+  locally Lipschitz in $X$.
+
+  Since $\ell_{ij}$ is locally Lipschitz in $X$ and $O_i$ is locally
+  Lipschitz in $X$, the energy function $E(X, D)$, being a sum of locally
+  Lipschitz functions, is also locally Lipschitz in $X$. Note, we used the norm
+  $\norm{X - X'}$ to measure the distance between configurations. As all norms
+  on $\R^{3p}$ are equivalent, then $E$ is locally Lipschitz in the Euclidean
+  norm as well, as required by Rademacher's theorem. Hence $E$ is differentiable
+  almost everywhere in $X$.
+\end{proof}
+
 % \section*{Funding}
 % This research did not receive any specific grant from funding agencies in the
 % public, commercial, or not-for-profit sectors.
