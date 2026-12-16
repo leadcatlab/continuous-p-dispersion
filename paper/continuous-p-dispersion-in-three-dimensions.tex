@@ -572,7 +572,7 @@ from a second exterior point $o$.
   $c_2$ lies in both, so the signs cancel.}\label{fig:signed_tetrahedra}
 \end{figure}
 
-\subsection{Energy}
+\subsection{Energy}\label{sec:energy}
 
 We extend the energy-based heuristic from \citet{lai2024} to three-dimensions.
 It involves minimizing some function that measures the degree of constraint
@@ -651,8 +651,16 @@ for a single ball as
   \end{cases}
 \end{equation}
 where $d(c_i, \partial C)$ is computed as discussed in Section~\ref{sec:norms}.
-Therefore, the total boundary violation contribution is given by $O = \sum_i
-O_i$.
+Equivalently, we can write
+\begin{equation}\label{eq:si}
+  s_i(X) =
+  \begin{cases}
+    d(c_i, \partial C) & \text{if } c_i \in C \\
+    -d(c_i, \partial C) & \text{if } c_i \notin C
+  \end{cases}
+\end{equation}
+to get $O_i = \max\{0, D - s_i(X)\}^2$. Therefore, the total boundary violation
+contribution is given by $O = \sum_i O_i$.
 
 \begin{figure}[htbp]
   \centering
@@ -753,18 +761,12 @@ configuration towards feasibility.
   Therefore, $g(X)$ is locally Lipschitz in $X$, and consequently, $\ell_{ij}$
   is locally Lipschitz in $X$.
 
-  Lastly, we will show that $O_i$ is locally Lipschitz in $X$. Define
-  \[
-    s_i(X) =
-    \begin{cases}
-      d(c_i, \partial C) & \text{if } c_i \in C, \\
-      -d(c_i, \partial C) & \text{if } c_i \notin C \\
-    \end{cases}
-  \]
-  From the first result, it suffices to show that $S(X) = D - s_i(X)$ is locally
-  Lipschitz in $X$ as $O_i = \max \{0, D - s_i(X) \}^2$. Let $X$ and $X'$ be two
-  configurations and fix $i$. There are two cases to consider: $c_i$ and $c_i'$
-  are on the same side of $\partial C$ or on opposite sides.
+  Lastly, we will show that $O_i$ is locally Lipschitz in $X$. Let $s_i(X)$ be
+  as in Equation~\eqref{eq:si}. From the first result, it suffices to show that
+  $S(X) = D - s_i(X)$ is locally Lipschitz in $X$ as $O_i = \max \{0, D - s_i(X)
+  \}^2$. Let $X$ and $X'$ be two configurations and fix $i$. There are two cases
+  to consider: $c_i$ and $c_i'$ are on the same side of $\partial C$ or on
+  opposite sides.
 
   In the first case, we consider the scenario where $c_i$ and $c_i'$ are on the
   same side of $\partial C$. Without loss of generality, assume that both $c_i$
@@ -1016,6 +1018,129 @@ Table~\ref{tab:tabu-parameters} lists the values we use.
 \end{table}
 
 \subsection{Sequential Unconstrained Minimization Technique}\label{sec:sumt}
+
+Tabu search finds a feasible configuration $X$, i.e., $E(X, D) < \epsilon$ for a
+fixed $D > 0$. The Sequential Unconstrained Minimization Technique (SUMT) moves
+the points and increases $D$ together. The original CpDP of maximizing $D$
+subject to the constraints is now transformed into a sequence of unconstrained
+optimization problems~\citep{fiacco1964, lai2024}.
+
+Each unconstrained optimization problem is of the form $\min_{(X, D)}
+\Phi_\mu(X, D)$ where
+\begin{equation}\label{eq:phi}
+  \Phi_\mu(X, D) = -D^2 + \mu \cdot E(X, D).
+\end{equation}
+We minimize $\Phi_\mu$ using L-BFGS-B, starting from the feasible configuration
+produced by tabu search, with the bound $D \ge 0$. We require this bound as for
+$D < 0$, every term of $E$ is zero for any $X$, so $\Phi_\mu = -D^2 \to -\infty$
+as $D \to -\infty$.
+
+From Section~\ref{sec:energy}, we have
+\begin{equation}
+  \nabla_X \Phi_\mu = \mu \nabla_X E(X, D)
+\end{equation}
+and
+\begin{equation}
+  \frac{\partial \Phi_\mu}{\partial D} = -2D + \mu \cdot
+  \frac{\partial E}{\partial D}
+\end{equation}
+where
+\begin{align*}
+  \frac{\partial \ell_{ij}}{\partial D} & = 4 \max \{
+  0, 2D - \norm{c_i - c_j} \} \\
+  \frac{\partial O_i}{\partial D} & = 2 \max \{0, D - s_i(X)\}
+\end{align*}
+
+With a small value of $\mu$, $D$ can increase while allowing small violations of
+the constraints. A larger value of $\mu$ forces violations to be more expensive,
+so points spread out to remove them. As $\mu \to \infty$, the minimizers of the
+unconstrained optimization problems approach a feasible local maximum of the
+original CpDP. We initialize $\mu$ to a small value $\mu_0$ and multiply by a
+factor $\alpha > 1$ after each iteration of SUMT for $K$ iterations. Each
+iteration starts from the previous iteration's $(X, D)$. We implement an early
+halt if neither $X$ nor $D$ changes by more than $\epsilon$ for $K'$ consecutive
+iterations.
+
+If SUMT finds an infeasible configuration, i.e., $E(X, D) \ge \epsilon$, we
+lower $D$ to $\min \{ 0.95 D, D(X)(1 - 10^{-9}) \}$ if $D(X) > 0$, or $0.95 D$
+otherwise, where
+\begin{equation}\label{eq:dx}
+  D(X) = \min \left\{ \frac12 \min_{i < j} \norm{c_i - c_j}, \min_i
+  s_i(X) \right\}.
+\end{equation}
+We then perform L-BFGS-B on $E( \cdot, D)$, then continue SUMT from $\mu_0 \cdot
+\alpha^3$ for at most $5$ iterations. We perform this step to avoid getting
+stuck in local minima where $E(X, D) > 0$. This step is performed at most five
+times per run of SUMT.
+
+After SUMT completes, we report $D$ as $D(X)(1 - 10^{-9})$ to ensure that the
+configuration is feasible. $D(X)$ is computed as in Equation~\eqref{eq:dx}, and
+the $10^{-9}$ factor is used to guard against rounding errors in computing
+$D(X)$. $D(X)$ is exactly the largest $D$ that $X$ supports. Therefore, every
+reported configuration is feasible with no tolerance.
+
+We outline the SUMT procedure as Algorithm~\ref{alg:sumt}.
+
+\begin{algorithm}[htbp]
+  \caption{SUMT}\label{alg:sumt}
+  \begin{algorithmic}[1]
+    \Require configuration $X$ with $E(X, D) < \epsilon$, radius $D > 0$,
+    parameters $\mu_0$, $\alpha$, $K$, $K'$, tolerance $\epsilon$
+    \Ensure a configuration $X$ and its radius $D$
+    \Function{Penalty}{$X, D, \mu, K$}
+    \State $k' \gets 0$
+    \For{$k = 1, \dots, K$}
+    \State $(X', D') \gets \textsc{LBFGSB}(\Phi_\mu, X, D)$ with $D' \ge 0$
+    \If{$\norm{X' - X}_\infty \le \epsilon$ \textbf{and}
+    $\abs{D' - D} \le \epsilon$}
+    \State $k' \gets k' + 1$
+    \Else
+    \State $k' \gets 0$
+    \EndIf
+    \State $(X, D) \gets (X', D')$, \quad $\mu \gets \alpha \mu$
+    \State \textbf{if} $k' = K'$ \textbf{then break}
+    \EndFor
+    \State \Return $(X, D)$
+    \EndFunction
+    \State $(X, D) \gets \textsc{Penalty}(X, D, \mu_0, K)$, \quad $r \gets 0$
+    \While{$E(X, D) \ge \epsilon$ \textbf{and} $r < 5$}
+    \Comment{infeasible: lower $D$}
+    \If{$D(X) > 0$}
+    \State $D \gets \min\{0.95 D,\ D(X)(1 - 10^{-9})\}$
+    \Else
+    \State $D \gets 0.95 D$ \Comment{no positive radius fits $X$}
+    \EndIf
+    \State $X \gets \textsc{LBFGSB}(E(\cdot, D), X)$
+    \State $(X, D) \gets \textsc{Penalty}(X, D, \mu_0 \alpha^3, 5)$, \quad
+    $r \gets r + 1$
+    \EndWhile
+    \If{$D(X) > 0$}
+    \State $D \gets D(X)(1 - 10^{-9})$ \Comment{the radius $X$ supports}
+    \EndIf
+    \State \Return $(X, D)$
+  \end{algorithmic}
+\end{algorithm}
+
+Table~\ref{tab:sumt-parameters} lists the values we use.
+\begin{table}[htbp]
+  \centering
+  \caption{Parameters of SUMT.}\label{tab:sumt-parameters}
+  \begin{tabular}{lll}
+    \hline
+    Symbol & Meaning & Value \\
+    \hline
+    $\mu_0$ & first penalty factor & $10$ \\
+    $\alpha$ & factor by which $\mu$ grows & $10$ \\
+    $K$ & maximum number of iterations & $15$ \\
+    $K'$ & iterations without change before stopping & $3$ \\
+    & factor by which $D$ is lowered & $0.95$ \\
+    & attempts at lowering $D$ & $5$ \\
+    & first penalty factor after lowering $D$ & $\mu_0 \alpha^3 = 10^4$ \\
+    & iterations after lowering $D$ & $5$ \\
+    & safety factor on the radius & $1 - 10^{-9}$ \\
+    \hline
+  \end{tabular}
+\end{table}
 
 \subsection{Linear Programming Polish}\label{sec:polish}
 

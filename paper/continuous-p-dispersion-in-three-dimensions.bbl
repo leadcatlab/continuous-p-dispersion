@@ -1,4 +1,4 @@
-\begin{thebibliography}{25}
+\begin{thebibliography}{26}
 \expandafter\ifx\csname natexlab\endcsname\relax\def\natexlab#1{#1}\fi
 \providecommand{\url}[1]{\texttt{#1}}
 \providecommand{\href}[2]{#2}
@@ -122,5 +122,10 @@
 \bibinfo{author}{A.~Grosso}, \bibinfo{author}{A.~R. M. J.~U. Jamali}, \bibinfo{author}{M.~Locatelli}, \bibinfo{author}{F.~Schoen},
 \newblock \bibinfo{title}{Solving the problem of packing equal and unequal circles in a circular container},
 \newblock \bibinfo{journal}{Journal of Global Optimization} \bibinfo{volume}{47} (\bibinfo{year}{2010}) \bibinfo{pages}{63--81}. \DOIprefix\doi{10.1007/s10898-009-9458-3}.
+%Type = Article
+\bibitem[{Fiacco and McCormick(1964)}]{fiacco1964}
+\bibinfo{author}{A.~V. Fiacco}, \bibinfo{author}{G.~P. McCormick},
+\newblock \bibinfo{title}{Computational algorithm for the sequential unconstrained minimization technique for nonlinear programming},
+\newblock \bibinfo{journal}{Management Science} \bibinfo{volume}{10} (\bibinfo{year}{1964}) \bibinfo{pages}{601--617}. \DOIprefix\doi{10.1287/mnsc.10.4.601}.
 
 \end{thebibliography}
