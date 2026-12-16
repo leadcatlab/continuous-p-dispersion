@@ -841,6 +841,10 @@ until a stopping rule ends the run.
 Afterwards, we polish the final configuration using linear programming, moving
 the points slightly to increase $D$ further, if possible.
 
+Our algorithm follows \citet{lai2024}, with our own design of the tabu search,
+SUMT settings, and the inclusion of additional subroutines to improve
+configurations (e.g., LP polishing, $D$ initialization ladder, escape step).
+
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{figures/algorithm_flow.pdf}
@@ -857,9 +861,17 @@ the points slightly to increase $D$ further, if possible.
 When using out-of-the-box solvers such as L-BFGS-B directly on $E$ for a fixed
 $D$, the solver can stop at a local minimum where $E > 0$. Tabu search moves
 single points with a high degree of constraint violation to get out of such
-local minima \citep{glover1997,lai2024}. In practice, we find solutions $(X, D)$
-such that $E(X, D) < \epsilon$ where $\epsilon = 10^{-8}$ is our tolerance
+local minima \citep{glover1997,lai2024}, as illustrated in
+Figure~\ref{fig:tabu_move}. In practice, we treat solutions $(X, D)$ with $E(X,
+D) < \epsilon$ as feasible where $\epsilon = 10^{-8}$ is our tolerance
 parameter.
+
+At each step of tabu search, we look at a set of possible moves and take the
+best one that is allowed, even if it does not improve $E$. Recently made moves
+go on a tabu list and cannot be undone for a certain number of iterations. The
+purpose of the tabu list is to prohibit back-and-forth movements between the
+same configurations, and encourage a deeper scan of the search space of
+solutions~\citep{glover1997}.
 
 \begin{figure}[htbp]
   \centering
@@ -872,24 +884,136 @@ parameter.
     moves. After L-BFGS-B, both moves of the red point reach $E < \epsilon$,
     while both moves of the orange point leave $E = 0.13$, so a move of the red
     point is taken. (b) The red point after the move, with its old position
-    dashed. (c) L-BFGS-B from (b) reaches $E < \epsilon$.}\label{fig:tabu_move}
+  dashed. (c) L-BFGS-B from (b) reaches $E < \epsilon$.}\label{fig:tabu_move}
 \end{figure}
 
-To measure the quality of a dispersion point $c_i$ within a given configuration,
-we measure the \textit{energy of a dispersion point} as
+To measure how much a dispersion point $c_i$ violates the constraints within a
+given configuration, we define the \textit{energy of a dispersion point} as
 \begin{equation}
   E_i(X, D) = \sum_{j \ne i} \ell_{ij} + O_i.
 \end{equation}
-The $Q$ points with the largest $E_i$ are candidates to move.
+The $Q$ points with the largest $E_i$ are candidates to move, where $Q$, a
+parameter of tabu search, is the number of points considered at each step and
+the number of vacancy sites.
 
 We move dispersion points with high energy to vacancy sites $v \in C$.
-Similarly, each vacancy site can quantify the energy a ball centered at $v$ with
-radius $D$ would have by
+Similarly, we measure the energy a ball centered at $v$ with radius $D$ would
+have by
 \begin{equation}
   V(v) = \sum_{j = 1}^p \max \{ 0, 2D - \norm{v - c_j} \}^2 + O(v)
 \end{equation}
-where $O(v)$ is $O_i$ evaluated at $v$ instead of $c_i$. We consider the $Q$
-vacancy sites with the lowest energy.
+where $O(v)$ is $O_i$ evaluated at $v$ instead of $c_i$. We sample $10p$ vacancy
+sites and consider the $Q$ vacancy sites with the lowest energy.
+
+A move relocates the dispersion point $c_i$ to a vacancy site $v$ to obtain
+$X'$, then runs L-BFGS-B on $E(X', D)$. All possible $Q \times Q$ moves are
+evaluated, and they are compared by their energy after L-BFGS-B optimizes the
+new configuration. The move is taken if it is the best among the non-tabu moves
+or beats the best known energy thus far.
+
+A move is recorded as $(i, \lfloor v / \delta \rfloor)$, with $\delta = D / 20$
+and the floor taken in each coordinate. The grid is needed because exact,
+continuous positions will almost never repeat. The reverse move $(i, \lfloor c_i
+/ \delta \rfloor)$ is recorded too. Each entry in the tabu list has a tenure of
+$T$ iterations, and the list holds at most $L$ elements. However, a forbidden
+move becomes allowed again if its result is better than the best energy found so
+far in the whole search.
+
+Monotonic Basin Hopping (MBH)~\citep{wales1997, leary2000} is used after each
+iteration of tabu search. \citet{lai2024} demonstrate the value of MBH as
+reducing the search time to approximating solutions, hence we also adopt MBH in
+three dimensions. Basin hopping~\citep{wales1997} operates by first perturbing
+the configuration by moving every point by a random amount (up to $D$ in each
+coordinate), minimizing $E$ using L-BFGS-B to find the local minimum
+corresponding to the perturbed configuration, and accepting or rejecting the new
+configuration. We utilize the monotonic variety of basin
+hopping~\citep{leary2000} as it only accepts better configurations, whereas the
+original basin hopping~\citep{wales1997} procedure would accept worse
+configurations with some probability set by a temperature parameter. MBH works
+well when good minima are grouped together, as in packing problems where lower
+valleys are usually close to the current one~\citep{leary2000, grosso2010}.
+
+We implement three stopping conditions, where the tabu search will halt if any
+are satisfied. The first condition is if $E < \epsilon$. At this point, the
+current configuration is treated as feasible, and tabu search returns it. The
+second condition is that $\beta$ iterations in a row have passed without
+improvement of the best energy found. A low $\beta$ can enable tabu search to
+run faster and narrower on the search space whereas a higher value encourages a
+rigorous scan of the search space. The third condition is that the time limit
+has passed. We impose a soft 30-minute time limit for all experimentation in
+this paper, where any procedures underway are allowed to complete, then a result
+will be reported if feasible.
+
+The tabu search routine is implemented as Algorithm~\ref{alg:tabu-search}.
+
+\begin{algorithm}[htbp]
+  \caption{Tabu Search}\label{alg:tabu-search}
+  \begin{algorithmic}[1]
+    \Require configuration $X$, radius $D > 0$, parameters $Q$, $\beta$, $T$,
+    $L$, tolerance $\epsilon$
+    \Ensure the configuration with the lowest energy found
+    \State $\delta \gets D / 20$, \quad $\mathcal{T} \gets \emptyset$
+    \Comment{tabu list}
+    \State $X \gets \textsc{LBFGSB}(X, D)$
+    \State $X^{\text{best}} \gets X$, \quad $E^{\text{best}} \gets E(X, D)$,
+    \quad $k \gets 0$
+    \While{$E^{\text{best}} \ge \epsilon$ \textbf{and} $k < \beta$
+    \textbf{and} time remains}
+    \State $H \gets$ the $Q$ indices $i$ with the largest $E_i(X, D)$
+    \State $S \gets$ the $Q$ sites with the lowest $V(v)$ among $10p$
+    random points of $C$
+    \State $E^{\text{move}} \gets \infty$
+    \For{$i \in H$ \textbf{and} $v \in S$}
+    \State $X' \gets X$ with $c_i$ replaced by $v$
+    \State $X' \gets \textsc{LBFGSB}(X', D)$
+    \State $m \gets (i, \lfloor v / \delta \rfloor)$, \quad
+    $r \gets (i, \lfloor c_i / \delta \rfloor)$
+    \Comment{the move and its reverse}
+    \State $\mathit{allowed} \gets (m \notin \mathcal{T}$ \textbf{and}
+    $r \notin \mathcal{T})$ \textbf{or} $E(X', D) < E^{\text{best}}$
+    \Comment{aspiration}
+    \If{$\mathit{allowed}$ \textbf{and} $E(X', D) < E^{\text{move}}$}
+    \State $X^{\text{move}} \gets X'$, \quad
+    $E^{\text{move}} \gets E(X', D)$, \quad
+    $(m^*, r^*) \gets (m, r)$
+    \EndIf
+    \EndFor
+    \If{$E^{\text{move}} < \infty$}
+    \State $X \gets X^{\text{move}}$
+    \State add $m^*$ and $r^*$ to $\mathcal{T}$ for $T$ iterations,
+    keeping at most $L$ entries
+    \EndIf
+    \State $X \gets \textsc{MBH}(X, D)$ \Comment{10 hops, step $D$}
+    \If{$E(X, D) < E^{\text{best}}$}
+    \State $X^{\text{best}} \gets X$, \quad $E^{\text{best}} \gets
+    E(X, D)$, \quad $k \gets 0$
+    \Else
+    \State $k \gets k + 1$
+    \EndIf
+    \EndWhile
+    \State \Return $X^{\text{best}}$
+  \end{algorithmic}
+\end{algorithm}
+
+Table~\ref{tab:tabu-parameters} lists the values we use.
+\begin{table}[htbp]
+  \centering
+  \caption{Parameters of the tabu search.}\label{tab:tabu-parameters}
+  \begin{tabular}{lll}
+    \hline
+    Symbol & Meaning & Value \\
+    \hline
+    $Q$ & points and sites per step & $\max\{3,
+    \operatorname{round}(\ln p)\}$ \\
+    $\beta$ & steps without improvement & $10$ \\
+    $T$ & tenure of a tabu entry, in steps & $7$ \\
+    $L$ & maximum length of the tabu list & $20$ \\
+    $\delta$ & grid spacing for moves & $D/20$ \\
+    & samples for vacancy sites & $10p$ \\
+    & hops of basin hopping & $10$ \\
+    \hline
+  \end{tabular}
+\end{table}
 
 \subsection{Sequential Unconstrained Minimization Technique}\label{sec:sumt}
 

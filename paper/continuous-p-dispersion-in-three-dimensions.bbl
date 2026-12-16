@@ -1,4 +1,4 @@
-\begin{thebibliography}{22}
+\begin{thebibliography}{25}
 \expandafter\ifx\csname natexlab\endcsname\relax\def\natexlab#1{#1}\fi
 \providecommand{\url}[1]{\texttt{#1}}
 \providecommand{\href}[2]{#2}
@@ -107,5 +107,20 @@
 \bibinfo{author}{R.~H. Byrd}, \bibinfo{author}{P.~Lu}, \bibinfo{author}{J.~Nocedal}, \bibinfo{author}{C.~Zhu},
 \newblock \bibinfo{title}{A limited memory algorithm for bound constrained optimization},
 \newblock \bibinfo{journal}{SIAM Journal on Scientific Computing} \bibinfo{volume}{16} (\bibinfo{year}{1995}) \bibinfo{pages}{1190--1208}. \DOIprefix\doi{10.1137/0916069}.
+%Type = Article
+\bibitem[{Wales and Doye(1997)}]{wales1997}
+\bibinfo{author}{D.~J. Wales}, \bibinfo{author}{J.~P.~K. Doye},
+\newblock \bibinfo{title}{Global optimization by basin-hopping and the lowest energy structures of {L}ennard-{J}ones clusters containing up to 110 atoms},
+\newblock \bibinfo{journal}{The Journal of Physical Chemistry A} \bibinfo{volume}{101} (\bibinfo{year}{1997}) \bibinfo{pages}{5111--5116}. \DOIprefix\doi{10.1021/jp970984n}.
+%Type = Article
+\bibitem[{Leary(2000)}]{leary2000}
+\bibinfo{author}{R.~H. Leary},
+\newblock \bibinfo{title}{Global optimization on funneling landscapes},
+\newblock \bibinfo{journal}{Journal of Global Optimization} \bibinfo{volume}{18} (\bibinfo{year}{2000}) \bibinfo{pages}{367--383}. \DOIprefix\doi{10.1023/A:1026500301312}.
+%Type = Article
+\bibitem[{Grosso et~al.(2010)Grosso, Jamali, Locatelli, and Schoen}]{grosso2010}
+\bibinfo{author}{A.~Grosso}, \bibinfo{author}{A.~R. M. J.~U. Jamali}, \bibinfo{author}{M.~Locatelli}, \bibinfo{author}{F.~Schoen},
+\newblock \bibinfo{title}{Solving the problem of packing equal and unequal circles in a circular container},
+\newblock \bibinfo{journal}{Journal of Global Optimization} \bibinfo{volume}{47} (\bibinfo{year}{2010}) \bibinfo{pages}{63--81}. \DOIprefix\doi{10.1007/s10898-009-9458-3}.
 
 \end{thebibliography}
