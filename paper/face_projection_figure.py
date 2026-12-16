@@ -29,7 +29,7 @@ from tsgo.container import Face
 # The rings without their third coordinate. The hole runs opposite to the outer ring.
 OUTER = [(0, 1.6), (1.2, 0), (6.6, 0.4), (7.4, 2.6), (6.2, 4.8), (4.0, 3.0), (1.6, 4.8)]
 HOLE = [(3.1, 0.9), (3.4, 2.2), (5.0, 2.3), (5.2, 1.0)]
-POINTS = {'p': (2.1, 1.75), 'q': (4.4, 1.75)}
+POINTS = {'q_1': (2.1, 1.75), 'q_2': (4.4, 1.75)}
 FLOOR = -3.4  # the height at which the projected face is drawn
 
 
@@ -79,7 +79,7 @@ def main(out: str) -> None:
     i, j, layers = face._layers
     assert (i, j) == (0, 1)  # the third coordinate is dropped, because the normal is largest there
     inside = {name: face.contains(lift(*xy)) for name, xy in POINTS.items()}
-    assert inside == {'p': True, 'q': False}
+    assert inside == {'q_1': True, 'q_2': False}
 
     fig = plt.figure(figsize=(6.244, 3.35))
     a = fig.add_axes([0.0, 0.0, 0.5, 0.93])
@@ -122,7 +122,7 @@ def main(out: str) -> None:
     flat = [[(v[i], v[j]) for v in ring] for ring in rings]
     b.add_patch(patch(flat, fc=LIGHT, ec='none', alpha=0.35, zorder=1))
     draw_edges(b, layers)
-    height = POINTS['p'][1]
+    height = POINTS['q_1'][1]
     b.plot([-0.4, 7.8], [height] * 2, ':', color=INK, lw=0.8, zorder=3)
     for name, xy in POINTS.items():
         assert xy[1] == height and search(layers, *xy)[1] == inside[name]

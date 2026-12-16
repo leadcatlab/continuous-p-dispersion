@@ -247,6 +247,13 @@ boundary, ensuring $B_D^o(c_i) \cap \partial C = \emptyset$ for all $i \in [p]$.
 
 \section{Optimization Model}\label{sec:model}
 
+In this section, we develop the theory behind the optimization model.
+Specifically, we build the groundwork for how quantities such as point-to-edge
+and point-to-plane distances are computed as well as containment routines such
+as point-in-face and point-in-container. Using these tools, we construct a
+function $E$ used to quantify infeasibility of a solution whose zeros are
+exactly feasible solutions.
+
 \subsection{Norms and the Dual Norm}\label{sec:norms}
 
 From the assumption that the metric $d$ is induced by a norm, we can change the
@@ -322,7 +329,7 @@ minimum of $\phi(t)$ is given by:
 \end{align*}
 
 For other norms, the minimum of $\phi(t)$ can be found by solving the
-corresponding optimization problem. In some cases, a closed-form solution
+corresponding optimization problem. In some cases, a closed form solution
 exists; however, in general, techniques such as bisection search or
 gradient-based methods can be used to find the minimum numerically.
 
@@ -361,6 +368,10 @@ the unit vector $u^*$ is given by $u^*_k = \sign{N_k}$ for the component $k$
 that attains the maximum absolute value of $N_k$, and $u^*_m = 0$ for all other
 components $m \ne k$. For the $\ell_\infty$ norm, the unit vector $u^*$ is given
 by $u^*_k = \sign{N_k}$ for every component $k$.
+
+When no closed form is available, one may find $\norm{N}_*$ and $u^*$
+numerically by maximizing $N \cdot u$ over the unit ball which is a convex
+optimization problem.
 
 \begin{lemma}\label{lem:plane-distance}
   Let $P$ be a plane with normal vector $N \ne 0$ containing the point $v$, and
@@ -494,13 +505,13 @@ Figure~\ref{fig:face_opening}.
 Point-in-polygon tests are used to determine whether a given point lies inside a
 face or not. This determines which formula to use when computing the distance
 between a point $c_i$ and the face $F$. Given a face $F$, defining the plane $P$
-and a point $p \in P$, we project $p$ and $F$ by dropping the coordinate for
-which the normal vector $N$ has the largest absolute value. We obtain $p'$ and
+and a point $q \in P$, we project $q$ and $F$ by dropping the coordinate for
+which the normal vector $N$ has the largest absolute value. We obtain $q'$ and
 $F'$ from this projection. Then we perform a simplified version of the
 two-dimensional point-in-polygon test by \citet{wang2005} to determine whether
 the projected point lies inside the projected face. The point-in-polygon test is
-illustrated in Figure~\ref{fig:face_projection}. The point $p'$ lies inside $F'$
-if and only if the point $p$ lies inside the face $F$.
+illustrated in Figure~\ref{fig:face_projection}. The point $q'$ lies inside $F'$
+if and only if the point $q$ lies inside the face $F$.
 
 We drop the coordinate corresponding to the largest absolute value of the normal
 vector $N$ because this value will always be non-zero, so the projected face
@@ -516,11 +527,13 @@ This ensures that points on the edges are not inefficiently counted twice.
   \caption{Testing whether points of the plane lie on a face $F$ with a hole.
     (a) The normal $N$ is largest in the third component, so the
     third coordinate
-    of the face and of the points $p$ and $q$ is dropped. (b) A horizontal line
+    of the face and of the points $q_1$ and $q_2$ is dropped. (b) A
+    horizontal line
     from the left enters the projected face $F'$ at the purple edges and leaves
-    it at the blue edges. It has entered but not left when it reaches $p'$, so
-    $p$ lies on the face. It has left again when it reaches $q'$, which is in
-  the hole, so $q$ does not.}\label{fig:face_projection}
+    it at the blue edges. It has entered but not left when it reaches $q_1'$, so
+    $q_1$ lies on the face. It has left again when it reaches $q_2'$,
+    which is in
+  the hole, so $q_2$ does not.}\label{fig:face_projection}
 \end{figure}
 
 Point-in-container tests are essential to determine whether a dispersion
@@ -536,12 +549,15 @@ determine whether a point lies inside the container. A $+1$ sign is given to
 tetrahedra whose $N$ points towards $o$ and a $-1$ sign to those whose $N$
 points away from $o$. Adding the signs of the tetrahedra containing $c_i$
 determines whether the point lies inside the container: a $1$ indicates the
-point is inside, while a $0$ indicates it is outside. For this test, points $p
+point is inside, while a $0$ indicates it is outside. For this test, points $q
 \in \partial C$ are considered to be outside the container as to keep dispersion
 points off the boundary of the container since we require $D > 0$. Holes in the
 container's faces have their rings listed in the opposite order to the outer
 boundary so that the tetrahedra formed with the hole's triangles correctly
 cancel the contributions from the outer boundary.
+
+If a point $c_i$ lies exactly on the side shared by two tetrahedra, we recount
+from a second exterior point $o$.
 
 \begin{figure}[htbp]
   \centering
@@ -558,15 +574,16 @@ cancel the contributions from the outer boundary.
 
 \subsection{Energy}
 
-Our general approach to computing solutions to the CpDP involves minimizing some
-function which measures the degree of constraint violation. For a fixed $D > 0$,
-we say that a configuration is \emph{feasible} if it satisfies all the
-constraints, and \emph{infeasible} otherwise. We say that a configuration has
-\textit{energy} if it is infeasible, with the energy value quantifying the
-degree of constraint violation. For example, a configuration where two balls
-have a small degree of overlap would have \textit{low energy}, and a
-configuration where two balls have a large degree of overlap would have
-\textit{high energy}, as visualized in Figure~\ref{fig:energy}.
+We extend the energy-based heuristic from \citet{lai2024} to three-dimensions.
+It involves minimizing some function that measures the degree of constraint
+violation. For a fixed $D > 0$, we say that a configuration is \emph{feasible}
+if it satisfies all the constraints, and \emph{infeasible} otherwise. We say
+that a configuration has \textit{energy} if it is infeasible, with the energy
+value quantifying the degree of constraint violation. For example, a
+configuration where two balls have a small degree of overlap would have
+\textit{low energy}, and a configuration where two balls have a large degree of
+overlap would have \textit{high energy}, as visualized in
+Figure~\ref{fig:energy}.
 
 \begin{figure}[htbp]
   \centering
@@ -675,7 +692,8 @@ holds almost everywhere. Note that $t^*$ is a function of $c_i$, so when
 differentiating with respect to $c_i$, the chain rule must be applied to account
 for the dependence of $t^*$ on $c_i$.
 
-Putting these together, we define the \textit{energy function} as
+Putting these together, we define the \textit{feasibility-residual function} or
+\textit{energy function} as
 \begin{equation}\label{eq:energy}
   E(X, D) = \sum_{i < j} \ell_{ij} + \sum_i O_i
 \end{equation}
@@ -794,14 +812,90 @@ configuration towards feasibility.
   Therefore, $S(X)$ is locally Lipschitz in $X$, and consequently, $O_i$ is
   locally Lipschitz in $X$.
 
-  Since $\ell_{ij}$ is locally Lipschitz in $X$ and $O_i$ is locally
-  Lipschitz in $X$, the energy function $E(X, D)$, being a sum of locally
-  Lipschitz functions, is also locally Lipschitz in $X$. Note, we used the norm
-  $\norm{X - X'}$ to measure the distance between configurations. As all norms
-  on $\R^{3p}$ are equivalent, then $E$ is locally Lipschitz in the Euclidean
-  norm as well, as required by Rademacher's theorem. Hence $E$ is differentiable
-  almost everywhere in $X$.
+  Since $\ell_{ij}$ is locally Lipschitz in $X$ and $O_i$ is locally Lipschitz
+  in $X$, the energy function $E(X, D)$, being a sum of locally Lipschitz
+  functions, is also locally Lipschitz in $X$. Note, we used the norm $\norm{X -
+  X'}$ to measure the distance between configurations. As all norms on $\R^{3p}$
+  are equivalent, then $E$ is locally Lipschitz in the Euclidean norm as well,
+  as required by Rademacher's theorem. Hence $E$ is differentiable almost
+  everywhere in $X$.
 \end{proof}
+
+The fact that $E$ is differentiable almost everywhere implies that a gradient
+exists at almost all configurations and enables us to use gradient-based
+approaches to minimize $E$. In practice, we use L-BFGS-B~\citep{byrd1995}.
+
+\section{Global Optimization Algorithm}
+
+This section outlines the global optimization algorithm used to approximate
+optimal solutions to the CpDP. We approach this in a two-step loop as
+illustrated in Figure~\ref{fig:algorithm_flow}. First, we draw a new random
+configuration, running tabu search for the best known $D > 0$ to try to obtain a
+configuration $X$ so that $E(X, D) = 0$. For the very first run, as no $D$ is
+known, we initialize $D$ from a ladder of possible values
+(Section~\ref{sec:global-optimization}). Second, we run the Sequential
+Unconstrained Minimization Technique (SUMT) procedure to maximize $D$, keeping
+the result if it exceeds the best known value of $D$. We repeat these two steps
+until a stopping rule ends the run.
+
+Afterwards, we polish the final configuration using linear programming, moving
+the points slightly to increase $D$ further, if possible.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/algorithm_flow.pdf}
+  \caption{The algorithm on the unit cube with $p = 8$ under the Euclidean
+    norm. (a) A random configuration at a fixed $D$. Every ball overlaps another
+    ball or crosses the wall (purple). (b) The tabu search finds a configuration
+    with $E(X, D) = 0$ at the same $D$. (c) SUMT then moves the points and
+    increases $D$ together, here to the optimum $D = 1/4$ with one ball in each
+  corner.}\label{fig:algorithm_flow}
+\end{figure}
+
+\subsection{Tabu Search}\label{sec:tabu-search}
+
+When using out-of-the-box solvers such as L-BFGS-B directly on $E$ for a fixed
+$D$, the solver can stop at a local minimum where $E > 0$. Tabu search moves
+single points with a high degree of constraint violation to get out of such
+local minima \citep{glover1997,lai2024}. In practice, we find solutions $(X, D)$
+such that $E(X, D) < \epsilon$ where $\epsilon = 10^{-8}$ is our tolerance
+parameter.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/tabu_move.pdf}
+  \caption{One tabu search move with $Q = 2$ in a non-convex container in the
+    plane, under the Euclidean norm. (a) L-BFGS-B has stopped at a local
+    minimum with $E > 0$. The two points with the highest energy $E_i$ (red and
+    orange) are the candidates to move, and the two sites with the lowest
+    $V(v)$ (green) are the candidate destinations, giving $Q \times Q = 4$
+    moves. After L-BFGS-B, both moves of the red point reach $E < \epsilon$,
+    while both moves of the orange point leave $E = 0.13$, so a move of the red
+    point is taken. (b) The red point after the move, with its old position
+    dashed. (c) L-BFGS-B from (b) reaches $E < \epsilon$.}\label{fig:tabu_move}
+\end{figure}
+
+To measure the quality of a dispersion point $c_i$ within a given configuration,
+we measure the \textit{energy of a dispersion point} as
+\begin{equation}
+  E_i(X, D) = \sum_{j \ne i} \ell_{ij} + O_i.
+\end{equation}
+The $Q$ points with the largest $E_i$ are candidates to move.
+
+We move dispersion points with high energy to vacancy sites $v \in C$.
+Similarly, each vacancy site can quantify the energy a ball centered at $v$ with
+radius $D$ would have by
+\begin{equation}
+  V(v) = \sum_{j = 1}^p \max \{ 0, 2D - \norm{v - c_j} \}^2 + O(v)
+\end{equation}
+where $O(v)$ is $O_i$ evaluated at $v$ instead of $c_i$. We consider the $Q$
+vacancy sites with the lowest energy.
+
+\subsection{Sequential Unconstrained Minimization Technique}\label{sec:sumt}
+
+\subsection{Linear Programming Polish}\label{sec:polish}
+
+\subsection{Global Optimization}\label{sec:global-optimization}
 
 % \section*{Funding}
 % This research did not receive any specific grant from funding agencies in the

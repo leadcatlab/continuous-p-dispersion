@@ -243,6 +243,7 @@
     "active_footpoints_in_hbox2",
     "active_planes_for_hbox",
     "active_planes_for_hbox2",
+    "algorithm_flow",
     "boundary_energy",
     "container_distance",
     "dual_norm",
@@ -255,6 +256,7 @@
     "layered_polygon",
     "plane_distance",
     "signed_tetrahedra",
+    "tabu_move",
     "tabu_search",
     "turning_direction"
   ],
