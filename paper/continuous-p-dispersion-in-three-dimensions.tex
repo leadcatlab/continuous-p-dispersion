@@ -38,6 +38,22 @@
 \usepackage{algorithm}
 \usepackage{xcolor}
 
+% Drafting aid: place every figure, table and algorithm exactly where it is
+% written, ignoring its [htbp]. Change \inplacefloatstrue to
+% \inplacefloatsfalse for the submitted version.
+\newif\ifinplacefloats
+\inplacefloatstrue
+\ifinplacefloats
+\makeatletter
+\let\cpdp@figure\figure \let\cpdp@endfigure\endfigure
+\renewenvironment{figure}[1][]{\cpdp@figure[H]}{\cpdp@endfigure}
+\let\cpdp@table\table \let\cpdp@endtable\endtable
+\renewenvironment{table}[1][]{\cpdp@table[H]}{\cpdp@endtable}
+\let\cpdp@algorithm\algorithm \let\cpdp@endalgorithm\endalgorithm
+\renewenvironment{algorithm}[1][]{\cpdp@algorithm[H]}{\cpdp@endalgorithm}
+\makeatother
+\fi
+
 % Optional (for better alignment)
 \usepackage{setspace}
 \usepackage{microtype}
@@ -845,7 +861,7 @@ the points slightly to increase $D$ further, if possible.
 
 Our algorithm follows \citet{lai2024}, with our own design of the tabu search,
 SUMT settings, and the inclusion of additional subroutines to improve
-configurations (e.g., LP polishing, $D$ initialization ladder, escape step).
+configurations (e.g., linear programming (LP) polishing, $D$ initialization ladder, escape step).
 
 \begin{figure}[htbp]
   \centering
@@ -1143,6 +1159,77 @@ Table~\ref{tab:sumt-parameters} lists the values we use.
 \end{table}
 
 \subsection{Linear Programming Polish}\label{sec:polish}
+
+SUMT completes with a finite $\mu$, so the reported $D(X)$ may not be the
+largest $D$ in the local neighborhood of $(X, D)$. We can polish the
+configuration using linear programming to move the points slightly and increase
+$D$ further, closer to the local maximum of the CpDP. To accomplish this, we
+linearize the constraints of the CpDP around the current configuration $X$ and
+solve the resulting linear program restricted to a small region to find a new
+configuration $X'$ and radius $D'$, and repeat, as illustrated in
+Figure~\ref{fig:lp-polish-result}. We will call this process
+\emph{sequential linear programming} (SLP)~\citep{griffith1961} and the small region
+around the current configuration to which each LP is restricted will be called
+the \emph{trust region}~\citep{fletcher1989}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/lp_polish_result.pdf}
+  \caption{The polish on the configuration that SUMT returns for $p = 12$ in the
+    unit cube under the Euclidean norm. Purple segments join pairs of points
+    with $\norm{c_i - c_j} - 2D \le 10^{-6} D$, and blue segments join a point
+    to a face with $s_i(X) - D \le 10^{-6} D$. (a) After SUMT, only 2 pairs and
+    5 point-face pairs are in contact. (b) After the polish, 25 pairs and 26
+    point-face pairs are in contact, and $D$ is higher by $4.9\%$. (c) The gap
+  between the radius after each accepted step and the final radius $D^*$.}
+  \label{fig:lp-polish-result}
+\end{figure}
+
+Recall that the CpDP can be written as:
+\begin{align*}
+  \max \quad & t \\
+  \text{ such that } & c_i \in C \text{ for all } i \\
+  & \norm{c_i - c_j} \ge 2t \text{ for all } i < j \\
+  & d(c_i, \phi) \ge t \text{ for all } \phi \in \mathcal{E} \cup
+  \mathcal{F}.
+\end{align*}
+Note that $\mathcal{E}$ and $\mathcal{F}$ are the edges and faces of the
+container $C$, respectively, as defined in Section~\ref{sec:geometry}. For a
+fixed $X$, the best $t$ is $D(X)$.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/lp_linearization.pdf}
+  \caption{How the polish linearizes the constraints on one point $c_i$ in a
+    non-convex container in the plane, with the other points held fixed, under
+    (a) the Euclidean norm, (b) the $\ell_1$ norm, and (c) the $\ell_\infty$
+    norm. The light region is where
+    $c_i$ may go: at least $2t$ from $c_1$, $c_2$, $c_3$ (purple balls), at
+    least $t$ from the reflex corner $v$ (small ball), and at least $t$ from the
+    walls. For each ball, the segment from its center to $c_i$ leaves the ball
+    at the white dot, and the dashed line is the linearized constraint, which
+    touches the ball there. Under the Euclidean norm it is the tangent line, at
+    a right angle to the segment. Under the $\ell_1$ and $\ell_\infty$ norms it
+    runs along the edge of the diamond or square that faces $c_i$.
+    The dashed lines cut out the dark polygon,
+    which lies inside the light region. The walls are straight, so their
+  constraints are already linear.}
+  \label{fig:lp-linearization}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/lp_polish_step.pdf}
+  \caption{How one step of the polish works, shown in the plane. (a) The true
+    constraint forbids $c_i$ from the disk of radius $2t$ around $c_j$. Its
+    linearization at the current $c_i$ forbids the half-plane behind the
+    tangent line, which contains the disk, so any position the linear program
+    allows is also allowed by the true constraint. (b) One step on five points
+    in the unit square. Each point may move within its trust region (dotted
+    squares, drawn larger than in practice), the linear program maximizes $t$,
+  and the dashed circles (before) grow into the filled disks (after).}
+  \label{fig:lp-polish-step}
+\end{figure}
 
 \subsection{Global Optimization}\label{sec:global-optimization}
 
