@@ -380,10 +380,10 @@ norm, i.e., $\norm{N}_* = \norm{N}_1$. Additionally, there are common
 closed-form expressions for the unit vector $u^*$ that attains the maximum in
 the dual norm. For the Euclidean norm, the unit vector $u^*$ that attains the
 maximum in the dual norm is $u^* = \frac{N}{\norm{N}_2}$. For the $\ell_1$ norm,
-the unit vector $u^*$ is given by $u^*_k = \sign{N_k}$ for the component $k$
+the unit vector $u^*$ is given by $u^*_k = \sign(N_k)$ for the component $k$
 that attains the maximum absolute value of $N_k$, and $u^*_m = 0$ for all other
 components $m \ne k$. For the $\ell_\infty$ norm, the unit vector $u^*$ is given
-by $u^*_k = \sign{N_k}$ for every component $k$.
+by $u^*_k = \sign(N_k)$ for every component $k$.
 
 When no closed form is available, one may find $\norm{N}_*$ and $u^*$
 numerically by maximizing $N \cdot u$ over the unit ball which is a convex
@@ -404,54 +404,7 @@ optimization problem.
   \]
 \end{lemma}
 
-\begin{proof}
-  If $h = 0$, then $c_i$ lies on the plane $P$ and trivially $d(c_i, P) = 0$ and
-  $y_F = c_i$. Otherwise, assume $h \ne 0$. For any vector $w$ we have $w = su$
-  for the scalar $s = \norm{w} \ge 0$ and unit vector $u$. By the definition of
-  the dual norm, we have $N \cdot u \le \norm{N}_*$. Therefore,
-  \[
-    N \cdot w = N \cdot (su) = s (N \cdot u) \le s \norm{N}_* = \norm{N}_*
-    \norm{w}
-  \]
-  and since $-u$ is also a unit vector,
-  \[
-    -(N \cdot w) = N \cdot (-w) = N \cdot (-su) = -s (N \cdot u) \le s
-    \norm{N}_* = \norm{N}_* \norm{w}
-  \]
-  so $|N \cdot w| \le \norm{N}_* \norm{w}$.
-
-  Let $y \in P$, so $N \cdot (y - v) = 0$. Therefore
-  \[
-    h = h - N \cdot (y - v) = N \cdot (c_i - v) - N \cdot (y - v) = N \cdot (c_i
-    - y).
-  \]
-
-  From the inequality $|N \cdot w| \le \norm{N}_* \norm{w}$ and the above
-  expression, taking $w = c_i - y$, we get
-  \[
-    |h| = |N \cdot (c_i - y)| \le \norm{N}_* \norm{c_i - y} \implies \norm{c_i -
-    y} \ge \frac{\abs{h}}{\norm{N}_*}
-  \]
-  which means $d(c_i, P) \ge \frac{\abs{h}}{\norm{N}_*}$. Additionally, the
-  point $y_F = c_i - \frac{h}{\norm{N}_*} u^*$ lies on the plane $P$ as
-  \begin{align*}
-    N \cdot (y_F - v) &= N \cdot \left(c_i - \frac{h}{\norm{N}_*} u^*
-    - v\right) \\
-    &= N \cdot (c_i - v) - \frac{h}{\norm{N}_*} (N \cdot u^*) \\
-    &= h - \frac{h}{\norm{N}_*} \norm{N}_* = 0
-  \end{align*}
-  so in particular, $d(c_i, y_F) \ge \frac{\abs{h}}{\norm{N}_*}$.
-
-  From the definition of $y_F$,
-  \begin{align*}
-    d(c_i, y_F) = \norm{c_i - y_F} &= \norm{c_i - \left(c_i -
-    \frac{h}{\norm{N}_*} u^*\right)} \\
-    &= \left| \frac{h}{\norm{N}_*} \right| \norm{u^*} =
-    \frac{|h|}{\norm{N}_*} \norm{u^*} = \frac{|h|}{\norm{N}_*}
-  \end{align*}
-  hence $y_F$ realizes the lower bound so $d(c_i, P) =
-  \frac{\abs{h}}{\norm{N}_*}$.
-\end{proof}
+The proof is in \ref{app:proofs}.
 
 \begin{figure}[htbp]
   \centering
@@ -731,113 +684,7 @@ configuration towards feasibility.
   everywhere.
 \end{lemma}
 
-\begin{proof}
-  By Rademacher's Theorem~\cite{evans2015}, a locally Lipschitz function on
-  $\R^{3p}$ (where $p$ is the number of points in the configuration) is
-  differentiable almost everywhere, so it suffices to show that $X \mapsto E(X,
-  D)$ is locally Lipschitz.
-
-  First we need to show that if a function $f$ is locally Lipschitz, then $\max
-  \{0, f \}^2$ is also locally Lipschitz. Let $L$ be a local Lipschitz constant
-  for $f$ on $U := B_r^o(z)$ for arbitrary $z$ in the domain of $f$. For any $x
-  \in U$, we have
-  \begin{align*}
-    \abs{f(x)} & = \abs{f(z) + f(x) - f(z)} \\
-    & \le \abs{f(z)} + \abs{f(x) - f(z)} \\
-    & \le \abs{f(z)} + L \norm{x - z} \\
-    & \le \abs{f(z)} + L r.
-  \end{align*}
-  Therefore, $f$ is bounded on $U$. Define $M = \abs{f(z)} + L r$. Then for any
-  $x, y \in U$, let $a = \max \{0, f(x) \}$ and $b = \max \{0, f(y) \}$,
-  \begin{align*}
-    \abs{a^2 - b^2} &= \abs{a - b} \abs{a + b} = (a + b) \abs{a - b} \\
-    & \le (|f(x)| + |f(y)|) \abs{f(x) - f(y)} \\
-    & \le 2 M L \norm{x - y}.
-  \end{align*}
-  Therefore, $\max \{0, f \}^2$ is Lipschitz on $U$, and thus locally Lipschitz.
-
-  Next, we will show that $\ell_{ij}$ is locally Lipschitz in $X$. From the
-  above result, it suffices to show that $g(X) = 2D - \norm{c_i - c_j}$ is
-  locally Lipschitz in $X$. Let $X$ and $X'$ be two configurations and fix $i <
-  j$. Define
-  \[
-    \norm{X - X'} := \sum_{k = 1}^p \norm{c_k - c_k'}.
-  \]
-  Then,
-  \begin{align*}
-    \abs{g(X) - g(X')} & = \abs{(2D - \norm{c_i - c_j}) - (2D -
-    \norm{c_i' - c_j'})} \\
-    & = \abs{\norm{c_i - c_j} - \norm{c_i' - c_j'}} \\
-    & \le \norm{(c_i - c_j) - (c_i' - c_j')}  \qquad \text{ by
-    reverse triangle inequality} \\
-    & = \norm{(c_i - c_i') - (c_j - c_j')} \\
-    & \le \norm{c_i - c_i'} + \norm{c_j - c_j'} \le \sum_{k = 1}^p
-    \norm{c_k - c_k'} = \norm{X - X'}.
-  \end{align*}
-  Therefore, $g(X)$ is locally Lipschitz in $X$, and consequently, $\ell_{ij}$
-  is locally Lipschitz in $X$.
-
-  Lastly, we will show that $O_i$ is locally Lipschitz in $X$. Let $s_i(X)$ be
-  as in Equation~\eqref{eq:si}. From the first result, it suffices to show that
-  $S(X) = D - s_i(X)$ is locally Lipschitz in $X$ as $O_i = \max \{0, D - s_i(X)
-  \}^2$. Let $X$ and $X'$ be two configurations and fix $i$. There are two cases
-  to consider: $c_i$ and $c_i'$ are on the same side of $\partial C$ or on
-  opposite sides.
-
-  In the first case, we consider the scenario where $c_i$ and $c_i'$ are on the
-  same side of $\partial C$. Without loss of generality, assume that both $c_i$
-  and $c_i'$ are inside $C$. Then,
-  \begin{align*}
-    \abs{S(X) - S(X')} & = \abs{s_i(X) - s_i(X')} \\
-    & = \abs{d(c_i, \partial C) - d(c_i', \partial C)} \\
-    & \le \norm{c_i - c_i'} \le \sum_{k = 1}^p \norm{c_k - c_k'} =
-    \norm{X - X'}.
-  \end{align*}
-  To obtain the first inequality, we find $y' \in \partial C$ nearest to $c_i'$.
-  Then
-  \[
-    d(c_i, \partial C) \le \norm{c_i - y'} \le \norm{c_i - c_i'} + \norm{c_i' -
-    y'} \le \norm{c_i - c_i'} + d(c_i', \partial C).
-  \]
-  Similarly, we can find $y \in \partial C$ nearest to $c_i$ and obtain
-  \[
-    d(c_i', \partial C) \le \norm{c_i' - y} \le \norm{c_i' - c_i} + d(c_i,
-    \partial C).
-  \]
-  Combining these two inequalities gives
-  \[
-    \abs{d(c_i, \partial C) - d(c_i', \partial C)} \le \norm{c_i - c_i'}.
-  \]
-
-  Assume now that $c_i$ and $c_i'$ are on different sides of $\partial C$.
-  Without loss of generality, assume that $c_i$ is inside $C$ and $c_i'$ is
-  outside $C$. Then,
-  \begin{align*}
-    \abs{S(X) - S(X')} & = \abs{(D - s_i(X)) - (D - s_i(X'))} \\
-    & = \abs{s_i(X) - s_i(X')} \\
-    & = \abs{d(c_i, \partial C) + d(c_i', \partial C)} \\
-    & \le \norm{c_i - c_i'} \le \sum_{k = 1}^p \norm{c_k - c_k'} =
-    \norm{X - X'}.
-  \end{align*}
-  To obtain the first inequality, we analyze the segment connecting $c_i \in C$
-  and $c_i' \notin C$. There must exist a point $y \in \partial C$ on the
-  segment. Therefore
-  \[
-    d(c_i, \partial C) + d(c_i', \partial C) \le \norm{c_i - y} + \norm{y -
-    c_i'} \le \norm{c_i' - c_i}.
-  \]
-
-  Therefore, $S(X)$ is locally Lipschitz in $X$, and consequently, $O_i$ is
-  locally Lipschitz in $X$.
-
-  Since $\ell_{ij}$ is locally Lipschitz in $X$ and $O_i$ is locally Lipschitz
-  in $X$, the energy function $E(X, D)$, being a sum of locally Lipschitz
-  functions, is also locally Lipschitz in $X$. Note, we used the norm $\norm{X -
-  X'}$ to measure the distance between configurations. As all norms on $\R^{3p}$
-  are equivalent, then $E$ is locally Lipschitz in the Euclidean norm as well,
-  as required by Rademacher's theorem. Hence $E$ is differentiable almost
-  everywhere in $X$.
-\end{proof}
+The proof is in \ref{app:proofs}.
 
 The fact that $E$ is differentiable almost everywhere implies that a gradient
 exists at almost all configurations and enables us to use gradient-based
@@ -861,7 +708,8 @@ the points slightly to increase $D$ further, if possible.
 
 Our algorithm follows \citet{lai2024}, with our own design of the tabu search,
 SUMT settings, and the inclusion of additional subroutines to improve
-configurations (e.g., linear programming (LP) polishing, $D$ initialization ladder, escape step).
+configurations (e.g., linear programming (LP) polishing, $D$ initialization
+ladder, escape step).
 
 \begin{figure}[htbp]
   \centering
@@ -1100,7 +948,7 @@ We outline the SUMT procedure as Algorithm~\ref{alg:sumt}.
 \begin{algorithm}[htbp]
   \caption{SUMT}\label{alg:sumt}
   \begin{algorithmic}[1]
-    \Require configuration $X$ with $E(X, D) < \epsilon$, radius $D > 0$,
+    \Require configuration $X$, radius $D > 0$,
     parameters $\mu_0$, $\alpha$, $K$, $K'$, tolerance $\epsilon$
     \Ensure a configuration $X$ and its radius $D$
     \Function{Penalty}{$X, D, \mu, K$}
@@ -1167,10 +1015,10 @@ $D$ further, closer to the local maximum of the CpDP. To accomplish this, we
 linearize the constraints of the CpDP around the current configuration $X$ and
 solve the resulting linear program restricted to a small region to find a new
 configuration $X'$ and radius $D'$, and repeat, as illustrated in
-Figure~\ref{fig:lp-polish-result}. We will call this process
-\emph{sequential linear programming} (SLP)~\citep{griffith1961} and the small region
-around the current configuration to which each LP is restricted will be called
-the \emph{trust region}~\citep{fletcher1989}.
+Figure~\ref{fig:lp-polish-result}. We will call this process \emph{sequential
+linear programming} (SLP)~\citep{griffith1961} and the small region around the
+current configuration to which each LP is restricted will be called the
+\emph{trust region}~\citep{fletcher1989}.
 
 \begin{figure}[htbp]
   \centering
@@ -1197,6 +1045,44 @@ Note that $\mathcal{E}$ and $\mathcal{F}$ are the edges and faces of the
 container $C$, respectively, as defined in Section~\ref{sec:geometry}. For a
 fixed $X$, the best $t$ is $D(X)$.
 
+Let $X^0 = (c_1^0, \dots, c_p^0)$ be the current configuration and $D^0 =
+D(X^0)$ its current radius. We outline the linearization of the constraints, the
+linear program, and the loop which comprises the SLP procedure.
+
+For each distance constraint (point-to-point or point-to-boundary) $f$, we use a
+linear function $\ell_f$ such that $\ell_f \le f$ everywhere and $\ell_f(X^0) =
+f(X^0)$. As a result, $\ell_f \ge t$ implies $f \ge t$, so a step that the LP
+allows is allowed by the original CpDP. Additionally, $(X^0, D^0)$ satisfies
+every linear constraint, so the LP is never worse than its start.
+
+Let $y_{ij} = c_i - c_j$ and $y_{ij}^0 = c_i^0 - c_j^0$. The vector $y_{ij}^0$
+is nonzero as $\norm{y_{ij}^0} = \norm{c_i^0 - c_j^0} \ge 2D^0 > 0$. Choose
+$g_{ij}$ such that $\norm{g_{ij}}_* = 1$ and $g_{ij} \cdot y_{ij}^0 =
+\norm{y_{ij}^0}$. Such a $g_{ij}$ exists as $\norm{y} = \max_{\norm{g}_* \le 1}
+g \cdot y$ for any vector $y$~\citep{boyd2004}. We write the linearized
+dispersion constraint as:
+\begin{equation}\label{eq:linearized-dispersion}
+  g_{ij} \cdot (c_i - c_j) \ge 2t.
+\end{equation}
+Note that the linearized constraint \eqref{eq:linearized-dispersion} satisfies
+\[
+  g_{ij} \cdot (c_i - c_j) \le \norm{g_{ij}}_* \norm{y_{ij}} = \norm{y_{ij}}
+\]
+and the inequality is tight at $X^0$ since $g_{ij} \cdot y_{ij}^0 =
+\norm{y_{ij}^0}$ by choice of $g_{ij}$ and $\norm{y_{ij}^0} \ge 2D^0$ so $(X^0,
+D^0)$ satisfies the linearized constraint \eqref{eq:linearized-dispersion}.
+
+With respect to the Euclidean norm, we have $g_{ij} = y_{ij}^0 /
+\norm{y_{ij}^0}$. The boundary of the constraint is the tangent plane to the
+sphere of radius $2t$ around $c_j^0$, at its point closest to $c_i^0$. With
+respect to the $\ell_1$ norm, the $k$-th entry of $g_{ij}$ is
+$\sign((y_{ij}^0)_k)$. With respect to the $\ell_\infty$ norm, $g_{ij} =
+\sign((y_{ij}^0)_k)e_k$ for $k \in \operatorname{argmax}_m \abs{(y_{ij}^0)_m}$,
+where, in a tie, any largest coordinate suffices. For the $\ell_1$ and
+$\ell_\infty$ norms, $g_{ij}$ is the normal for the supporting plane of the ball
+of radius $2t$ around $c_j^0$ at the point where the segment from $c_j^0$ to
+$c_i^0$ leaves the ball, as illustrated in Figure~\ref{fig:lp-linearization}.
+
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{figures/lp_linearization.pdf}
@@ -1217,21 +1103,408 @@ fixed $X$, the best $t$ is $D(X)$.
   \label{fig:lp-linearization}
 \end{figure}
 
+Next, we outline the linearization of the constraints on the distances between
+points and the container. Notice in Figure~\ref{fig:lp-linearization} how the
+edges of the container push the points away from the boundary creating the light
+blue region where the point $c_i$ may go without violating the distance
+constraints to the container. The distance to a convex set is
+convex~\citep{boyd2004}. In particular, the distance from a point to an edge of
+the container and the distance from a point to the plane defined by a face of
+the container are convex functions in the position of the point. The distance
+from a point to $\partial C$ is the minimum of these convex functions, and a
+minimum of convex functions is not necessarily convex itself. Therefore, we
+consider the distance from a point to each feature of the boundary, separately.
+We omit the linearization of distances to vertices of the container as distances
+to edges already cover these cases.
+
+Let $\hat{q}$ be the point on the edge $e$ nearest to $c_i^0$. Then $d(c_i^0, e)
+= \norm{c_i^0 - \hat{q}}$. Note $c_i^0 - \hat{q}$ is non-zero because $d(c_i^0,
+e) \ge D^0 > 0$. Next, we find $h_{ie}$ such that
+\begin{enumerate}[(i)]
+  \item $\norm{h_{ie}}_* = 1$;
+  \item $h_{ie} \cdot (c_i^0 - \hat{q}) = \norm{c_i^0 - \hat{q}}$;
+  \item $h_{ie} \cdot (q - \hat{q}) \le 0$ for all $q \in e$.
+\end{enumerate}
+\begin{lemma}\label{lem:edge-normal}
+  Let $e$ be an edge of $C$ and let $c_i^0$ be a point with $d(c_i^0, e) > 0$,
+  and let $\hat{q}$ be a point of $e$ nearest to $c_i^0$. Then there exists a
+  vector $h_{ie}$ that satisfies conditions:
+  \begin{enumerate}[(i)]
+    \item $\norm{h_{ie}}_* = 1$;
+    \item $h_{ie} \cdot (c_i^0 - \hat{q}) = \norm{c_i^0 - \hat{q}}$;
+    \item $h_{ie} \cdot (q - \hat{q}) \le 0$ for all $q \in e$.
+  \end{enumerate}
+\end{lemma}
+The proof is in \ref{app:proofs}.
+
+Notice that conditions (\textit{i}) and (\textit{ii}) are the same conditions as
+on $g_{ij}$, with $\hat{q}$ replacing $c_j^0$. The third condition ensures
+$h_{ie} \cdot q$ does not increase when moving away from $\hat{q}$ along $e$.
+
+We linearize the distance constraint as:
+\begin{equation}\label{eq:linearization-edge}
+  \ell_{e}(c_i) \ge t \qquad \text{ where } \ell_{e}(c_i) = d(c_i^0, e) + h_{ie}
+  \cdot (c_i - c_i^0).
+\end{equation}
+Geometrically, the points within $t$ of an edge form a tube around the edge, as
+shown in Figure~\ref{fig:lp-edge-linearization}. The constraint is a plane
+touching the tube where the segment from $\hat{q}$ to $c_i^0$ leaves the tube,
+and $c_i$ must stay on the side of the plane away from the edge.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/lp_edge_linearization.pdf}
+  \caption{How the polish linearizes the distance from a point $c_i$ to an edge
+    $e$, shown in the plane, under (a) the Euclidean norm, (b) the $\ell_1$
+    norm, and (c) the $\ell_\infty$ norm. The shaded set holds the points within
+    $t$ of $e$. The point $\hat q$ is the point of $e$ nearest to $c_i^0$, and
+    the dotted segment from $\hat q$ to $c_i^0$ leaves the set at the white dot.
+    The linearized constraint keeps $c_i$ beyond the dashed line through that
+    dot, whose normal is $h_{ie}$. In (a), $h_{ie}$ points from $\hat q$ to
+    $c_i^0$. In (b) and (c), several vectors satisfy the first two conditions
+    on $h_{ie}$, and $h_{ie}$ is the one perpendicular to $e$, so it does not
+  point at $c_i^0$.}
+  \label{fig:lp-edge-linearization}
+\end{figure}
+
+\begin{lemma}\label{lem:edge-linearization}
+  For an edge $e$ and any point $x$, $\ell_e(x) \le d(x, e)$ with equality at $x
+  = c_i^0$.
+\end{lemma}
+\begin{proof}
+  Let $x$ be any point and $q$ be the point on $e$ nearest to $x$. Then
+  \[
+    d(x, e) = \norm{x - q} \ge h_{ie} \cdot (x - q)
+  \]
+  from the dual-norm inequality~\citep{boyd2004} and (\textit{i}). We can
+  express
+  \[
+    x - q = (x - c_i^0) + (c_i^0 - \hat{q}) + (\hat{q} - q)
+  \]
+  and substitute this into the inequality:
+  \begin{align*}
+    d(x, e) & \ge h_{ie} \cdot (x - c_i^0) + h_{ie} \cdot (c_i^0 -
+    \hat{q}) + h_{ie} \cdot (\hat{q} - q) \\
+    & \ge h_{ie} \cdot (x - c_i^0) + \norm{c_i^0 - \hat{q}} + 0
+    \qquad \text{ by (ii) and (iii)} \\
+    & = h_{ie} \cdot (x - c_i^0) + d(c_i^0, e) = \ell_e(x).
+  \end{align*}
+  Equality holds at $x = c_i^0$ from Equation~\eqref{eq:linearization-edge}.
+\end{proof}
+
+Now we describe the linearization of the point-to-face constraint. Let $F$ be a
+face which lies in the plane $P = \set{x: N \cdot x = b}$. Define $\sigma =
+\sign (N \cdot c_i^0 - b)$. We define the linearized constraint for the
+point-to-face distance as follows:
+\begin{equation}\label{eq:linearization-face}
+  \ell_F(c_i) \ge t \qquad \text{ where } \ell_F(c_i) = \sigma
+  \frac{N \cdot c_i - b}{\norm{N}_*}
+\end{equation}
+which is linear in $c_i$, so it does not need to be expanded around $c_i^0$.
+
+Let $q_i$ be the point given by Lemma~\ref{lem:plane-distance} applied to the
+point $c_i^0$. Let $r = N \cdot c_i^0 - b$ (the lemma calls this $h$, with $b =
+N \cdot v$). Then $q_i \in P$ and $\norm{c_i^0 - q_i} = d(c_i^0, P) =
+\frac{\abs{r}}{\norm{N}_*} = \ell_F(c_i^0)$ since $\sigma r = \abs{r}$. In
+practice, we only linearize the point-to-face constraint when $q_i \in F$.
+Otherwise, the constraint is already covered by some other linearized edge
+constraint. Observe that $\sigma \ne 0$ since if $q_i \in F$, then $\norm{c_i^0
+- q_i} \ge d(c_i^0, F) \ge D^0 > 0$, so $r \ne 0$.
+
+\begin{lemma}\label{lem:face-linearization}
+  For a given face $F$ and for any point $x$, $\ell_F(x) \le d(x, F)$ with
+  equality at $x = c_i^0$ if $q_i \in F$.
+\end{lemma}
+\begin{proof}
+  For any $q \in F$, the dual-norm inequality~\citep{boyd2004} applied to
+  $\frac{\sigma N}{\norm{N}_*}$ gives
+  \[
+    \norm{x - q} \ge \frac{\sigma N}{\norm{N}_*} \cdot (x - q).
+  \]
+  Since $q \in F \subseteq P$, $N \cdot q = b$, and we have
+  \[
+    \norm{x - q} \ge \frac{\sigma}{\norm{N}_*} (N \cdot x - N \cdot q) =
+    \frac{\sigma}{\norm{N}_*} (N \cdot x - b) = \ell_F(x).
+  \]
+  Taking the minimum over all $q \in F$, we get
+  \[
+    d(x, F) = \min_{q \in F} \norm{x - q} \ge \ell_F(x).
+  \]
+
+  Now we show that equality holds at $x = c_i^0$. We already have $d(c_i^0, F)
+  \ge \ell_F(c_i^0)$ from the above argument. Since $q_i \in F$, we have
+  \[
+    d(c_i^0, F) \le \norm{c_i^0 - q_i} = \frac{\abs{r}}{\norm{N}_*} =
+    \ell_F(c_i^0).
+  \]
+  Therefore $d(c_i^0, F) = \ell_F(c_i^0)$, and the inequality is tight at $x =
+  c_i^0$. Note also $(X^0, D^0)$ satisfies the linearized constraint since
+  $d(c_i^0, F) \ge D^0$.
+\end{proof}
+
+The CpDP has the constraint that $c_i \in C$ for all $i$; however, the LP has no
+constraint to match this requirement. The set of points that satisfy a list of
+linear constraints is always convex, so no list of linear constraints can
+describe a non-convex set $C$ exactly. The boundary constraints keep each point
+at least $t > 0$ from the edges and faces near it. In practice, the LP does not
+move a point across the boundary. A step of the SLP is accepted only if $D(X)$
+from Equation~\eqref{eq:dx} increases. Recall that $D(X)$ uses $s_i(X)$ from
+Equation~\eqref{eq:si}, which is negative for any point outside $C$. So, $D(X) >
+D^0 > 0$ means every $c_i \in C$. Therefore, the acceptance check in
+Algorithm~\ref{alg:lp-polish} rejects any step that moves a point outside $C$.
+
+Once the linearization of the constraints has been established, we can examine
+the trust region. Each coordinate of each point may move at most $\delta$. That
+is, $\abs{(c_i)_k - (c_i^0)_k} \le \delta$. With respect to the given norm, a
+point then moves at most $\gamma = \delta \norm{(1, 1, 1)}$. That is $\sqrt3
+\delta$ for the Euclidean norm, $3\delta$ for the $\ell_1$ norm, and $\delta$
+for the $\ell_\infty$ norm. The box around each point is what keeps the
+linearized constraints accurate. Figure~\ref{fig:lp-polish-step} illustrates how
+the trust region and linearized constraints work together.
+
+We have established that the dispersion and boundary constraints of the CpDP can
+be linearized around a given configuration. However, it is important to note
+that not all constraints are used in a given step of the SLP. The dispersion
+constraint for $c_i$ and $c_j$ is included only if $\norm{c_i^0 - c_j^0} < 2D^0
++ 4 \gamma$. An edge or face constraint for $c_i$ is included only if $d(c_i^0,
+\phi) < D^0 + 2 \gamma$ for the edge or face $\phi$. Each point moves at most
+$\gamma$ in the given norm. So a pair that starts at least $2D^0 + 4 \gamma$
+apart ends at least $2D^0 + 2\gamma$ apart, which is at least $2t$ since $t \le
+D^0 + \gamma$ (see below). An edge or face works the same way with half the
+margins. The constraints left out hold automatically, so dropping them is safe.
+
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{figures/lp_polish_step.pdf}
   \caption{How one step of the polish works, shown in the plane. (a) The true
-    constraint forbids $c_i$ from the disk of radius $2t$ around $c_j$. Its
-    linearization at the current $c_i$ forbids the half-plane behind the
+    constraint forbids $c_i$ from the disk of radius $2t$ around $c_j^0$. Its
+    linearization at the current $c_i^0$ forbids the half-plane behind the
     tangent line, which contains the disk, so any position the linear program
     allows is also allowed by the true constraint. (b) One step on five points
-    in the unit square. Each point may move within its trust region (dotted
+    in the unit square. Each point may move within its trust region (dashed
     squares, drawn larger than in practice), the linear program maximizes $t$,
-  and the dashed circles (before) grow into the filled disks (after).}
+    and the dashed circles (before) grow into the filled disks (after). The
+    enlarged box depicts the trust region for a point $c_i^0$ with a
+    coordinate-wise bound $\delta$ and a maximum movement $\gamma$ in
+  the given norm.}
   \label{fig:lp-polish-step}
 \end{figure}
 
+Let $\mathcal{A}$ be the set of pairs $(i, j)$ such that $\norm{c_i^0 - c_j^0} <
+2D^0 + 4 \gamma$. Let $\mathcal{E}_i \subseteq \mathcal{E}$ be the set of edges
+within a distance of $D^0 + 2 \gamma$ of $c_i^0$. Let $\mathcal{F}_i \subseteq
+\mathcal{F}$ be the set of faces $F$ within a distance of $D^0 + 2 \gamma$ of
+$c_i^0$ such that $q_i \in F$ where $q_i$ of Lemma~\ref{lem:plane-distance} is
+the projection of $c_i^0$ onto the plane $P$ of $F$. We formulate the linear
+program used in the polish step in Equation~\eqref{eq:polish-lp}.
+
+\begin{equation}\label{eq:polish-lp}
+  \begin{aligned}
+    \max_{c_1, \dots, c_p,\, t} \quad & t \\
+    \text{such that} \quad
+    & g_{ij} \cdot (c_i - c_j) \ge 2t
+    && \text{for all } (i, j) \in \mathcal{A}, \\
+    & \ell_e(c_i) \ge t
+    && \text{for all } i \text{ and } e \in \mathcal{E}_i, \\
+    & \ell_F(c_i) \ge t
+    && \text{for all } i \text{ and } F \in \mathcal{F}_i, \\
+    & \abs{(c_i)_k - (c_i^0)_k} \le \delta
+    && \text{for all } i \text{ and } k = 1, 2, 3, \\
+    & D^0 \le t \le D^0 + \gamma.
+  \end{aligned}
+\end{equation}
+
+As $(X^0, D^0)$ satisfies every constraint by construction, the LP is feasible
+and the optimal value of $t$ is at least $D^0$. The upper bound caps the growth
+of $t$ to at most $D^0 + \gamma$ since no point moves more than $\gamma$, so
+$D(X)$ grows by at most $\gamma$. Throughout the SLP, $\delta$ is fixed within
+one LP iteration and is updated between LP iterations. The loop of the SLP uses
+the upper bound to decide when to increase the trust region size $\delta$. In
+practice, we apply the HiGHS~\citep{huangfu2018} solver through SciPy's
+\texttt{linprog} function~\citep{scipy2020}.
+
+Each step of the SLP solves an LP to obtain a configuration $X'$, checks the
+resulting $D(X')$, then accepts or rejects and resizes $\delta$ accordingly.
+Refer to Algorithm~\ref{alg:lp-polish}. We initialize $\delta$ to $0.01D^0$. Our
+acceptance criterion for a configuration $X'$ is that $D(X') > D^0(1 +
+10^{-13})$. Note that this acceptance check uses the value of $D(X')$ rather
+than the LP objective $t$. After an accepted step, if $t \ge D^0 + 0.99\gamma$,
+we double the value of $\delta$ because the box limited the step. Then we
+replace $X^0$ with $X'$ and $D^0$ with $D(X')$. After a rejected step or if the
+solver fails, we set $\delta$ to $\delta / 4$.
+
+After three rejections in a row (solver failures do not count as rejections), or
+$\delta < 10^{-13}D^0$, or 200 iterations, we stop the SLP. We use $D(X)(1 -
+10^{-9})$ as the final reported value from the procedure, which is guaranteed to
+be feasible.
+
+In each iteration of the SLP, $D$ never decreases. We do not prove that the
+polished configuration is a stationary point of the CpDP~\citep{fletcher1989}.
+
+\begin{algorithm}[htbp]
+  \caption{LP Polish}\label{alg:lp-polish}
+  \begin{algorithmic}[1]
+    \Require configuration $X^0$ with $D(X^0) > 0$
+    \Ensure a configuration $X^0$ and its radius $D$
+    \State $D^0 \gets D(X^0)$, \quad $\delta \gets 0.01 D^0$, \quad $s \gets 0$
+    \For{$k = 1, \dots, 200$}
+    \State $\gamma \gets \delta \norm{(1, 1, 1)}$
+    \State $(X', t) \gets$ solution of LP~\eqref{eq:polish-lp} at $X^0$
+    \If{the solver fails}
+    \State $\delta \gets \delta / 4$ \Comment{not a rejection}
+    \ElsIf{$D(X') > D^0 (1 + 10^{-13})$} \Comment{accept}
+    \If{$t \ge D^0 + 0.99 \gamma$}
+    \State $\delta \gets 2 \delta$ \Comment{the box limited the step}
+    \EndIf
+    \State $X^0 \gets X'$, \quad $D^0 \gets D(X')$, \quad $s \gets 0$
+    \Else \Comment{reject}
+    \State $\delta \gets \delta / 4$, \quad $s \gets s + 1$
+    \EndIf
+    \State \textbf{if} $s = 3$ \textbf{or} $\delta < 10^{-13} D^0$
+    \textbf{then break}
+    \EndFor
+    \State \Return $(X^0, D^0 (1 - 10^{-9}))$
+  \end{algorithmic}
+\end{algorithm}
+
 \subsection{Global Optimization}\label{sec:global-optimization}
+
+We now outline the driving algorithm for global optimization, utilizing the tabu
+search, SUMT, and LP polish procedures. The loop depicted in
+Figure~\ref{fig:algorithm_flow} repeats the tabu search and SUMT procedures,
+while the LP polish procedure is applied once to the final configuration
+obtained from the tabu search and SUMT loop.
+
+We begin with an initial configuration $X_0$ and initial radius $D_0$. We choose
+the initial configuration by randomly sampling $p$ points within the
+\textit{bounding box} $B_C$ of the container, resampling individual points if
+they fall outside the container. The bounding box is the smallest axis-aligned
+box containing the container, whose coordinates are given by the minimum and
+maximum coordinates of the container in each dimension:
+\[
+  B_C = \{ x \in \mathbb{R}^3 \mid x_i \in [\min_{v \in \mathcal{V}} v_i,
+  \max_{v \in \mathcal{V}} v_i], i = 1, 2, 3 \},
+\]
+where $\mathcal{V}$ denotes the set of vertices of the container.
+
+Let $\kappa$ denote the volume of the unit ball with respect to the given norm.
+A ball of radius $D$ has a volume $\kappa D^3$. In particular, for the Euclidean
+norm, $\kappa = \frac{4}{3} \pi$, for the $\ell_1$ norm, $\kappa = \frac{4}{3}$,
+and for the $\ell_\infty$ norm, $\kappa = 8$. Let $\rho$ denote the
+\textit{packing density} of a solution $(X, D)$, defined as the fraction of the
+container's volume occupied by the balls:
+\[
+  \rho = \frac{\operatorname{vol}(C \cap \bigcup_{i = 1}^p
+  B_D^o(c_i))}{\operatorname{vol}(C)}.
+\]
+For a feasible solution $(X, D)$, this definition gives exactly $\rho = \frac{p
+\kappa D^3}{\operatorname{vol}(C)}$. Solving for $D$ yields $D = \left(
+\frac{\rho \operatorname{vol}(C)}{p \kappa} \right)^{1/3}$.
+
+We use the heuristic $\rho = 0.25$ to compute the estimate $\hat{D}$. Let
+$r_{in}$ be the radius of the largest ball, in the chosen norm, that fits within
+the container $C$. In particular, $r_{in}$ is the optimal radius for the CpDP
+when $p = 1$ for the given container, so the optimal radius $D_{opt}$ satisfies
+$D_{opt} \le r_{in}$ for any $p$. In practice, we estimate $r_{in}$ in two
+steps:
+\begin{enumerate}
+  \item Sample 64 points within $C$ and keep the one with the largest
+    value of $s(x)$, where $s(x)$ is analogous to
+    that in Equation~\eqref{eq:si}, with $c_i$ replaced by $x$.
+  \item Starting from the selected point, maximize $s(x)$ using the
+    Nelder--Mead algorithm~\citep{nelder1965} for at most 400 iterations.
+\end{enumerate}
+We then initialize $\hat{D} = \min \left( \left( \frac{\rho
+\operatorname{vol}(C)}{p \kappa} \right)^{1/3}, r_{in} \right)$. The volume
+formula ignores the geometry of $C$, so it can exceed $r_{in}$ especially within
+non-convex containers, which is why we cap $\hat{D}$ at $r_{in}$.
+
+The computation of $\hat{D}$ is a rough estimation, and results of the algorithm
+depend on the starting radius. We establish rungs $a_k = 1.7^{k / 2 - 1}$ for $k
+= 0, \dots, 4$ to guide the selection of initial radii in the algorithm. We set
+$D_0 = \min(a_k \hat{D}, r_{in})$. We run the algorithm $N$ times with different
+initial radii $D_0$ corresponding to the different rungs $a_k$. For run $k'$, we
+choose $k = k' \bmod 5$ to select the corresponding rung $a_k$. If the algorithm
+converges to an infeasible solution (i.e., $D(X) \le 0$), we restart, repeating
+at half a rung lower until a start is feasible or $a_0$ has been tried. If the
+algorithm fails at rung $a_0$, we report that the run is infeasible.
+
+In every iteration of the main algorithm, we keep the best found solution $(X^*,
+D^*)$ and create a new random configuration $X$ sampled uniformly within the
+container $C$. We proceed by running tabu search on $(X, D^*)$, continuing with
+the SUMT procedure if the resulting configuration yields $E < \epsilon$. We
+replace $(X^*, D^*)$ with $(X, D)$ if the resulting pair $(X, D)$ from SUMT
+yields a higher value of $D$.
+
+We additionally implement an \textit{escape phase} to avoid the algorithm
+getting stuck in local optima. The escape phase is triggered when an iteration
+yields a feasible solution but does not improve on the best found radius $D^*$.
+In this case, we run tabu search on $(X, 1.02D^*)$ followed by the SUMT
+procedure. We then replace $(X^*, D^*)$ with $(X, D)$ if the resulting pair $(X,
+D)$ from SUMT yields a higher value of $D$. Note that we run the SUMT procedure
+even if the tabu search does not yield a feasible solution. We limit to only one
+escape phase per iteration. The escape phase allows the algorithm to aim at
+higher radii by moving points out of arrangements that are confined to lower
+radii.
+
+The algorithm halts if any of the following conditions are met:
+\begin{enumerate}[(i)]
+  \item There have been $K_s = \lceil 3 \ln(p) \rceil$ iterations in a row
+    without improvement. An improvement means $D > D^* (1 + 10^{-8})$.
+  \item At most 41 iterations total have been run, including the first.
+  \item The 30-minute soft time limit has been reached. The
+    procedure currently being run is allowed to complete before halting.
+\end{enumerate}
+
+Lastly, when the loop halts, the main algorithm runs the LP polish procedure
+(see Algorithm~\ref{alg:lp-polish}) on the best found solution $(X^*, D^*)$. We
+report the polished configuration $X^*_{pol}$ and its radius $D^*_{pol}$, which
+is never smaller than $D^*$. See Algorithm~\ref{alg:global-opt} for the full
+procedure.
+
+\begin{algorithm}[htbp]
+  \caption{Global Optimization (one run)}\label{alg:global-opt}
+  \begin{algorithmic}[1]
+    \Require container $C$, number of points $p$, run index $k'$
+    \Ensure a configuration $X$ and its radius $D$, or \emph{infeasible}
+    \State compute $\hat{D}$ and $r_{in}$
+    \State $k \gets k' \bmod 5$, \quad $K_s \gets \lceil 3 \ln p \rceil$
+    \For{$a = a_k, (a_{k-1} + a_k)/2, a_{k-1}, \dots, a_0$}
+    \Comment{first iteration}
+    \State reset the random generator to seed $k'$
+    \State $X \gets p$ random points of $C$, \quad
+    $D \gets \min\{a \hat{D}, r_{in}\}$
+    \State $X \gets \textsc{TabuSearch}(X, D)$, \quad
+    $(X, D) \gets \textsc{SUMT}(X, D)$
+    \State \textbf{if} $D(X) > 0$ \textbf{then break}
+    \EndFor
+    \State \textbf{if} $D(X) \le 0$ \textbf{then return} \emph{infeasible}
+    \State $(X^*, D^*) \gets (X, D)$, \quad $s \gets 0$
+    \For{$n = 2, \dots, 41$}
+    \State \textbf{if} $s = K_s$ \textbf{or} 30 minutes have passed
+    \textbf{then break}
+    \State $X \gets p$ random points of $C$, \quad $D' \gets D^*$
+    \Comment{radius to beat}
+    \State $X \gets \textsc{TabuSearch}(X, D')$
+    \If{$E(X, D') < \epsilon$}
+    \State $(X, D) \gets \textsc{SUMT}(X, D')$
+    \If{$D > D^*$}
+    \State $(X^*, D^*) \gets (X, D)$
+    \EndIf
+    \If{$D^* \le D' (1 + 10^{-8})$} \Comment{escape}
+    \State $X \gets \textsc{TabuSearch}(X, 1.02 D^*)$
+    \State $(X, D) \gets \textsc{SUMT}(X, 1.02 D^*)$
+    \If{$D > D^*$}
+    \State $(X^*, D^*) \gets (X, D)$
+    \EndIf
+    \EndIf
+    \EndIf
+    \State \textbf{if} $D^* > D' (1 + 10^{-8})$ \textbf{then} $s \gets 0$
+    \textbf{else} $s \gets s + 1$
+    \EndFor
+    \State \Return $\textsc{LPPolish}(X^*)$
+  \end{algorithmic}
+\end{algorithm}
 
 % \section*{Funding}
 % This research did not receive any specific grant from funding agencies in the
@@ -1267,6 +1540,204 @@ fixed $X$, the best $t$ is $D(X)$.
 % The authors would like to thank Ram Padmanabhan for their valuable
 % feedback and
 % editorial assistance throughout the preparation of this manuscript.
+\pagebreak \appendix
+
+\section{Proofs}\label{app:proofs}
+
+\begin{proof}[Proof of Lemma~\ref{lem:plane-distance}]
+  If $h = 0$, then $c_i$ lies on the plane $P$ and trivially $d(c_i, P) = 0$ and
+  $y_F = c_i$. Otherwise, assume $h \ne 0$. For any vector $w$ we have $w = su$
+  for the scalar $s = \norm{w} \ge 0$ and unit vector $u$. By the definition of
+  the dual norm, we have $N \cdot u \le \norm{N}_*$. Therefore,
+  \[
+    N \cdot w = N \cdot (su) = s (N \cdot u) \le s \norm{N}_* = \norm{N}_*
+    \norm{w}
+  \]
+  and since $-u$ is also a unit vector,
+  \[
+    -(N \cdot w) = N \cdot (-w) = N \cdot (-su) = -s (N \cdot u) \le s
+    \norm{N}_* = \norm{N}_* \norm{w}
+  \]
+  so $|N \cdot w| \le \norm{N}_* \norm{w}$.
+
+  Let $y \in P$, so $N \cdot (y - v) = 0$. Therefore
+  \[
+    h = h - N \cdot (y - v) = N \cdot (c_i - v) - N \cdot (y - v) = N \cdot (c_i
+    - y).
+  \]
+
+  From the inequality $|N \cdot w| \le \norm{N}_* \norm{w}$ and the above
+  expression, taking $w = c_i - y$, we get
+  \[
+    |h| = |N \cdot (c_i - y)| \le \norm{N}_* \norm{c_i - y} \implies \norm{c_i -
+    y} \ge \frac{\abs{h}}{\norm{N}_*}
+  \]
+  which means $d(c_i, P) \ge \frac{\abs{h}}{\norm{N}_*}$. Additionally, the
+  point $y_F = c_i - \frac{h}{\norm{N}_*} u^*$ lies on the plane $P$ as
+  \begin{align*}
+    N \cdot (y_F - v) &= N \cdot \left(c_i - \frac{h}{\norm{N}_*} u^*
+    - v\right) \\
+    &= N \cdot (c_i - v) - \frac{h}{\norm{N}_*} (N \cdot u^*) \\
+    &= h - \frac{h}{\norm{N}_*} \norm{N}_* = 0
+  \end{align*}
+  so in particular, $d(c_i, y_F) \ge \frac{\abs{h}}{\norm{N}_*}$.
+
+  From the definition of $y_F$,
+  \begin{align*}
+    d(c_i, y_F) = \norm{c_i - y_F} &= \norm{c_i - \left(c_i -
+    \frac{h}{\norm{N}_*} u^*\right)} \\
+    &= \left| \frac{h}{\norm{N}_*} \right| \norm{u^*} =
+    \frac{|h|}{\norm{N}_*} \norm{u^*} = \frac{|h|}{\norm{N}_*}
+  \end{align*}
+  hence $y_F$ realizes the lower bound so $d(c_i, P) =
+  \frac{\abs{h}}{\norm{N}_*}$.
+\end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:energy-differentiable}]
+  By Rademacher's Theorem~\cite{evans2015}, a locally Lipschitz function on
+  $\R^{3p}$ (where $p$ is the number of points in the configuration) is
+  differentiable almost everywhere, so it suffices to show that $X \mapsto E(X,
+  D)$ is locally Lipschitz.
+
+  First we need to show that if a function $f$ is locally Lipschitz, then $\max
+  \{0, f \}^2$ is also locally Lipschitz. Let $L$ be a local Lipschitz constant
+  for $f$ on $U := B_r^o(z)$ for arbitrary $z$ in the domain of $f$. For any $x
+  \in U$, we have
+  \begin{align*}
+    \abs{f(x)} & = \abs{f(z) + f(x) - f(z)} \\
+    & \le \abs{f(z)} + \abs{f(x) - f(z)} \\
+    & \le \abs{f(z)} + L \norm{x - z} \\
+    & \le \abs{f(z)} + L r.
+  \end{align*}
+  Therefore, $f$ is bounded on $U$. Define $M = \abs{f(z)} + L r$. Then for any
+  $x, y \in U$, let $a = \max \{0, f(x) \}$ and $b = \max \{0, f(y) \}$,
+  \begin{align*}
+    \abs{a^2 - b^2} &= \abs{a - b} \abs{a + b} = (a + b) \abs{a - b} \\
+    & \le (|f(x)| + |f(y)|) \abs{f(x) - f(y)} \\
+    & \le 2 M L \norm{x - y}.
+  \end{align*}
+  Therefore, $\max \{0, f \}^2$ is Lipschitz on $U$, and thus locally Lipschitz.
+
+  Next, we will show that $\ell_{ij}$ is locally Lipschitz in $X$. From the
+  above result, it suffices to show that $g(X) = 2D - \norm{c_i - c_j}$ is
+  locally Lipschitz in $X$. Let $X$ and $X'$ be two configurations and fix $i <
+  j$. Define
+  \[
+    \norm{X - X'} := \sum_{k = 1}^p \norm{c_k - c_k'}.
+  \]
+  Then,
+  \begin{align*}
+    \abs{g(X) - g(X')} & = \abs{(2D - \norm{c_i - c_j}) - (2D -
+    \norm{c_i' - c_j'})} \\
+    & = \abs{\norm{c_i - c_j} - \norm{c_i' - c_j'}} \\
+    & \le \norm{(c_i - c_j) - (c_i' - c_j')}  \qquad \text{ by
+    reverse triangle inequality} \\
+    & = \norm{(c_i - c_i') - (c_j - c_j')} \\
+    & \le \norm{c_i - c_i'} + \norm{c_j - c_j'} \le \sum_{k = 1}^p
+    \norm{c_k - c_k'} = \norm{X - X'}.
+  \end{align*}
+  Therefore, $g(X)$ is locally Lipschitz in $X$, and consequently, $\ell_{ij}$
+  is locally Lipschitz in $X$.
+
+  Lastly, we will show that $O_i$ is locally Lipschitz in $X$. Let $s_i(X)$ be
+  as in Equation~\eqref{eq:si}. From the first result, it suffices to show that
+  $S(X) = D - s_i(X)$ is locally Lipschitz in $X$ as $O_i = \max \{0, D - s_i(X)
+  \}^2$. Let $X$ and $X'$ be two configurations and fix $i$. There are two cases
+  to consider: $c_i$ and $c_i'$ are on the same side of $\partial C$ or on
+  opposite sides.
+
+  In the first case, we consider the scenario where $c_i$ and $c_i'$ are on the
+  same side of $\partial C$. Without loss of generality, assume that both $c_i$
+  and $c_i'$ are inside $C$. Then,
+  \begin{align*}
+    \abs{S(X) - S(X')} & = \abs{s_i(X) - s_i(X')} \\
+    & = \abs{d(c_i, \partial C) - d(c_i', \partial C)} \\
+    & \le \norm{c_i - c_i'} \le \sum_{k = 1}^p \norm{c_k - c_k'} =
+    \norm{X - X'}.
+  \end{align*}
+  To obtain the first inequality, we find $y' \in \partial C$ nearest to $c_i'$.
+  Then
+  \[
+    d(c_i, \partial C) \le \norm{c_i - y'} \le \norm{c_i - c_i'} + \norm{c_i' -
+    y'} \le \norm{c_i - c_i'} + d(c_i', \partial C).
+  \]
+  Similarly, we can find $y \in \partial C$ nearest to $c_i$ and obtain
+  \[
+    d(c_i', \partial C) \le \norm{c_i' - y} \le \norm{c_i' - c_i} + d(c_i,
+    \partial C).
+  \]
+  Combining these two inequalities gives
+  \[
+    \abs{d(c_i, \partial C) - d(c_i', \partial C)} \le \norm{c_i - c_i'}.
+  \]
+
+  Assume now that $c_i$ and $c_i'$ are on different sides of $\partial C$.
+  Without loss of generality, assume that $c_i$ is inside $C$ and $c_i'$ is
+  outside $C$. Then,
+  \begin{align*}
+    \abs{S(X) - S(X')} & = \abs{(D - s_i(X)) - (D - s_i(X'))} \\
+    & = \abs{s_i(X) - s_i(X')} \\
+    & = \abs{d(c_i, \partial C) + d(c_i', \partial C)} \\
+    & \le \norm{c_i - c_i'} \le \sum_{k = 1}^p \norm{c_k - c_k'} =
+    \norm{X - X'}.
+  \end{align*}
+  To obtain the first inequality, we analyze the segment connecting $c_i \in C$
+  and $c_i' \notin C$. There must exist a point $y \in \partial C$ on the
+  segment. Therefore
+  \[
+    d(c_i, \partial C) + d(c_i', \partial C) \le \norm{c_i - y} + \norm{y -
+    c_i'} \le \norm{c_i' - c_i}.
+  \]
+
+  Therefore, $S(X)$ is locally Lipschitz in $X$, and consequently, $O_i$ is
+  locally Lipschitz in $X$.
+
+  Since $\ell_{ij}$ is locally Lipschitz in $X$ and $O_i$ is locally Lipschitz
+  in $X$, the energy function $E(X, D)$, being a sum of locally Lipschitz
+  functions, is also locally Lipschitz in $X$. Note, we used the norm $\norm{X -
+  X'}$ to measure the distance between configurations. As all norms on $\R^{3p}$
+  are equivalent, then $E$ is locally Lipschitz in the Euclidean norm as well,
+  as required by Rademacher's theorem. Hence $E$ is differentiable almost
+  everywhere in $X$.
+\end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:edge-normal}]
+  Write $d = d(c_i^0, e) > 0$. Let $B = \set{x: \norm{x - c_i^0} < d}$ be the
+  open ball centered at $c_i^0$ with radius $d$. Then $B \cap e = \emptyset$ by
+  definition of $d$. Note that $B$ and $e$ are both convex sets. By the
+  separating hyperplane theorem~\citep{boyd2004}, there exists some $\alpha \ne
+  0$ and $\beta$ such that $\alpha \cdot q \le \beta$ for all $q \in e$ and
+  $\alpha \cdot x \ge \beta$ for all $x \in B$.
+
+  Set $h_{ie} = \frac{\alpha}{\norm{\alpha}_*}$ ($\alpha \ne 0$ so
+  $\norm{\alpha}_* \ne 0$) and write $h$ for $h_{ie}$. Then $\norm{h}_* =
+  \norm{\frac{\alpha}{\norm{\alpha}_*}}_* =
+  \frac{\norm{\alpha}_*}{\norm{\alpha}_*} = 1$ which gives (\textit{i}). Since
+  we have only scaled the value of $\alpha$ to obtain $h$, we have $h \cdot q
+  \le h \cdot x$ for all $q \in e$ and $x \in B$.
+
+  For any $x \in B$, we can write $x = c_i^0 + d \cdot u$ with $\norm{u} < 1$.
+  Then $h \cdot x = h \cdot c_i^0 + d(h \cdot u)$. Taking the infimum over
+  $\norm{u} < 1$ of $h \cdot u$ gives $\inf_{\norm{u} < 1} h \cdot u = -
+  \norm{h}_* = -1$ by the definition of the dual norm applied to $-u$. Since $B$
+  is open, the infimum need not be attained. As $h \cdot q \le h \cdot x$ for
+  all $q \in e$ and $x \in B$, $h \cdot q \le \inf_{x \in B} h \cdot x = h \cdot
+  c_i^0 - d$. Therefore we have $h \cdot q \le h \cdot c_i^0 - d$ for every $q
+  \in e$.
+
+  Taking $q = \hat{q}$ gives $h \cdot (c_i^0 - \hat{q}) \ge d$. The dual-norm
+  inequality gives $h \cdot (c_i^0 - \hat{q}) \le \norm{h}_* \norm{c_i^0 -
+  \hat{q}} = d$ using the fact $\norm{h}_* = 1$ as shown above. Therefore,
+  equality holds and (\textit{ii}) is shown.
+
+  From above, we have $h \cdot q \le h \cdot c_i^0 - d$ for all $q \in e$ and
+  from (\textit{ii}) we have $h \cdot c_i^0 - d = h \cdot \hat{q}$. Substituting
+  the latter expression into the former expression yields
+  \[
+    h \cdot q \le h \cdot \hat{q} \iff h \cdot (q - \hat{q}) \le 0,
+  \]
+  which shows (\textit{iii}).
+\end{proof}
 
 \pagebreak
 

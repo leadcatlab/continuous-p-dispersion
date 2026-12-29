@@ -254,6 +254,7 @@
     "face_projection",
     "global_optimization_algorithm_visualization",
     "layered_polygon",
+    "lp_edge_linearization",
     "lp_linearization",
     "lp_polish_result",
     "lp_polish_step",
