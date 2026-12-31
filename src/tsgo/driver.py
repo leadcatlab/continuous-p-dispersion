@@ -2,7 +2,8 @@
 The global optimization: one run of tabu search and SUMT from new random configurations, with a last LP polish.
 """
 
-from math import ceil, log
+from collections.abc import Callable
+from math import ceil, inf, log
 from time import perf_counter
 from typing import NamedTuple
 
@@ -68,7 +69,13 @@ def first_radii(run: int) -> list[float]:
 
 
 def global_search(
-    container: Container, p: int, norm: Norm, run: int, time_limit: float = TIME_LIMIT
+    container: Container,
+    p: int,
+    norm: Norm,
+    run: int,
+    time_limit: float = TIME_LIMIT,
+    until_time_limit: bool = False,
+    on_iteration: Callable[[np.ndarray, float], None] | None = None,
 ) -> Result | None:
     """
     One run of the algorithm.
@@ -76,6 +83,9 @@ def global_search(
     :param p: The number of points.
     :param run: The run index k'. It picks the rung of the first radius and seeds the random generator.
     :param time_limit: Seconds after which no new iteration or tabu step starts.
+    :param until_time_limit: Only the time limit ends the run, not ITERATIONS or the patience. For comparisons with
+        other solvers at equal time.
+    :param on_iteration: Called with D* and its configuration, not yet polished, after every iteration.
     :return: The best configuration, polished, or None if no first radius gives a feasible configuration.
     """
     deadline = perf_counter() + time_limit
@@ -100,10 +110,13 @@ def global_search(
     else:
         return None
     best_points = points
+    if on_iteration:
+        on_iteration(best_points, best_radius)
 
-    patience = ceil(3 * log(p))  # K_s
+    patience = inf if until_time_limit else ceil(3 * log(p))  # K_s
+    most = inf if until_time_limit else ITERATIONS
     iterations, idle = 1, 0
-    while iterations < ITERATIONS and idle < patience and perf_counter() < deadline:
+    while iterations < most and idle < patience and perf_counter() < deadline:
         iterations += 1
         target = best_radius  # D', the radius to beat
         points = container.sample(p, rng)
@@ -120,6 +133,8 @@ def global_search(
                 if feasible_radius(points, radius) > best_radius:
                     best_points, best_radius = points, radius
         idle = 0 if best_radius > target * (1 + IMPROVEMENT) else idle + 1
+        if on_iteration:
+            on_iteration(best_points, best_radius)
 
     points, radius = polish(best_points, container, norm)
     return Result(points, radius, best_radius, iterations)
