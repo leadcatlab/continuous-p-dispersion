@@ -1,10 +1,8 @@
 import json
-from bisect import bisect_right
 from collections import Counter
 from dataclasses import dataclass, field
 from functools import cached_property
 from itertools import pairwise
-from math import inf
 from os import PathLike
 from pathlib import Path
 
@@ -12,10 +10,15 @@ import numpy as np
 
 Ring = list[tuple[float, float, float]]  # p points of [x_1, ..., x_d] in order around the polygon
 TOLERANCE = 1e-9  # points this close to a face's plane or edges count as on them, relative to the face's size
+# A barycentric coordinate this small leaves open which side of a tetrahedron a point is on. It only has to cover
+# rounding. It must be far below TOLERANCE, or points just off a corner are undecided from every origin.
+SIDE_TOLERANCE = 1e-12
 
 
 def _along_edges(
-    points: np.ndarray, starts: np.ndarray, ends: np.ndarray
+    points: np.ndarray,
+    starts: np.ndarray,
+    ends: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
     """
     The nearest point on every edge to every point.
@@ -38,6 +41,31 @@ def _area_vector(ring: Ring) -> np.ndarray:
     return np.cross(corners, np.roll(corners, -1, axis=0)).sum(axis=0) / 2
 
 
+def _between_layers(
+    x: np.ndarray, y: np.ndarray, edges: np.ndarray, tolerance: np.ndarray | float
+) -> np.ndarray:
+    """
+    The point-in-polygon test on layers of edges: whether each (x, y) is between a layer where the line at height y
+    enters the polygon and the next, where it leaves. That is, whether the last layer to the left of the point has an
+    even number.
+
+    :param x: Shape (n,).
+    :param y: Shape (..., n), for several heights per x.
+    :param edges: Rows y_low, y_high, x_low, slope and layer number. Shape (5, m) for one polygon for all points, or
+        (5, n, m) for one polygon per point.
+    :param tolerance: One number, or shape (n,).
+    :return: Shape (..., n).
+    """
+    y_low, y_high, x_low, slope, layer = edges
+    y = y[..., None]  # against every edge
+    found = (y_low <= y) & (y <= y_high)
+    gap = x[:, None] - (x_low + slope * (y - y_low))
+    # On the edge, allowing for the small shift in y, which moves the edge sideways.
+    near = np.abs(gap) <= np.asarray(tolerance)[..., None] * (1 + np.abs(slope))
+    passed = np.where(found & (gap > 0), layer, -1).max(axis=-1)  # the last layer left of the point
+    return ~(found & near).any(axis=-1) & (passed % 2 == 0)
+
+
 @dataclass
 class Face:
     vertices: Ring  # The vertices of the face in 3D space
@@ -46,7 +74,7 @@ class Face:
     normal: np.ndarray = field(init=False, repr=False, compare=False)
 
     @cached_property
-    def _tolerance(self) -> float:
+    def tolerance(self) -> float:
         """
         TOLERANCE times the diagonal of the face's bounding box. Computed on first use, then stored.
         """
@@ -54,7 +82,7 @@ class Face:
         return TOLERANCE * float(size)
 
     @cached_property
-    def _edges(self) -> tuple[np.ndarray, np.ndarray]:
+    def edges(self) -> tuple[np.ndarray, np.ndarray]:
         """
         The start and the end of every edge, including the edges of holes. Computed on first use, then stored.
         """
@@ -81,12 +109,15 @@ class Face:
             for a, b in zip(ring, ring[1:] + ring[:1], strict=True):
                 (y_low, x_low), (y_high, x_high) = sorted([(a[j], a[i]), (b[j], b[i])])
                 # Horizontal edges are left out, because a horizontal line does not cross them.
-                if y_high - y_low > self._tolerance:
+                if y_high - y_low > self.tolerance:
                     edges.append((y_low, y_high, x_low, (x_high - x_low) / (y_high - y_low)))
 
-        def hides(front, back) -> bool:
+        def hides(
+            front: tuple[float, float, float, float],
+            back: tuple[float, float, float, float],
+        ) -> bool:
             low, high = max(front[0], back[0]), min(front[1], back[1])
-            if high - low <= self._tolerance:
+            if high - low <= self.tolerance:
                 return False  # no shared heights
             # Edges do not cross, so whichever is to the left at one shared height is to the left at all of them.
             y = (low + high) / 2
@@ -101,76 +132,67 @@ class Face:
             edges = [edge for edge in edges if edge not in layer]
         return i, j, layers
 
-    def on_plane(self, point: np.ndarray) -> bool:
+    @cached_property
+    def _layer_edges(self) -> np.ndarray:
         """
-        Whether a point lies on the face's plane, up to rounding. The normal has length 1, so its dot product with the
-        vector from a vertex to the point is the point's signed distance from the plane.
+        The edges of all layers in one array, with rows y_low, y_high, x_low, slope and the number of the edge's layer.
+        Computed on first use, then stored.
+        """
+        _, _, layers = self._layers
+        return np.array([(*edge, k) for k, layer in enumerate(layers) for edge in layer]).T
 
-        :param point: The point to test, in 3D.
-        :return: True if the point is on the plane, whether or not it is on the face itself.
+    def on_plane(self, points: np.ndarray) -> np.ndarray | bool:
         """
-        distance = sum(
-            n * (float(p) - v) for n, p, v in zip(self.normal, point, self.vertices[0], strict=True)
-        )
-        return bool(abs(distance) <= self._tolerance)
+        Whether points lie on the face's plane, up to rounding. The normal has length 1, so its dot product with the
+        vector from a vertex to a point is the point's signed distance from the plane.
 
-    def on_edge(self, point: np.ndarray) -> bool:
+        :param points: One point, shape (3,), or several, shape (n, 3).
+        :return: For each point, True if it is on the plane, whether or not it is on the face itself. A bool for one
+            point, otherwise an array of shape (n,).
         """
-        Whether a point lies on an edge of the face, up to rounding. Vertices and the edges of holes count.
+        points = np.asarray(points, dtype=float)
+        distances = (np.atleast_2d(points) - self.vertices[0]) @ np.array(self.normal)
+        result = np.abs(distances) <= self.tolerance
+        return bool(result[0]) if points.ndim == 1 else result
 
-        :param point: The point to test, in 3D.
-        :return: True if the point is on an edge or vertex.
+    def on_edge(self, points: np.ndarray) -> np.ndarray | bool:
         """
-        _, distances = _along_edges(np.asarray(point, dtype=float)[None], *self._edges)
-        return bool(distances.min() <= self._tolerance)
+        Whether points lie on an edge of the face, up to rounding. Vertices and the edges of holes count.
 
-    def contains(self, point: np.ndarray) -> bool:
+        :param points: One point, shape (3,), or several, shape (n, 3).
+        :return: For each point, True if it is on an edge or vertex. A bool for one point, otherwise an array of shape
+            (n,).
         """
-        Whether a point lies strictly inside the face. Points off the face's plane, on an edge or vertex, or in a hole,
+        points = np.asarray(points, dtype=float)
+        _, distances = _along_edges(np.atleast_2d(points), *self.edges)
+        result = distances.min(axis=1) <= self.tolerance
+        return bool(result[0]) if points.ndim == 1 else result
+
+    def contains(self, points: np.ndarray) -> np.ndarray | bool:
+        """
+        Whether points lie strictly inside the face. Points off the face's plane, on an edge or vertex, or in a hole,
         are not inside.
 
         Uses the layers of Wang, Li and Wu, "2D point-in-polygon test by classifying edges into layers", Computers &
         Graphics 29 (2005) 427-439, in a simplified form.
 
-        :param point: The point to test, in 3D.
-        :return: True if the point is strictly inside the face.
+        :param points: One point, shape (3,), or several, shape (n, 3).
+        :return: For each point, True if it is strictly inside the face. A bool for one point, otherwise an array of
+            shape (n,).
         """
+        points = np.asarray(points, dtype=float)
+        many = np.atleast_2d(points)
         # Flattening drops a coordinate, so a point off the plane could land inside the polygon. Rule those out first.
-        if not self.on_plane(point):
-            return False
-        i, j, _ = self._layers
-        x, y = float(point[i]), float(point[j])
-        # Test just below and just above the point. If it is on a horizontal edge or a vertex, one of the two fails.
-        return all(
-            self._between_layers(x, y + shift) for shift in (-self._tolerance, self._tolerance)
-        )
-
-    def _between_layers(self, x: float, y: float) -> bool:
-        """
-        Whether (x, y) is between a layer where the line at height y enters the polygon and the next, where it leaves.
-        """
-        _, _, layers = self._layers
-        passed = -1  # the last layer known to be left of the point
-        first, last = 0, len(layers) - 1  # the layers still to search
-        while first <= last:
-            middle = (first + last) // 2
-            # The nearest layer at or before the middle that has an edge at this height.
-            for k in range(middle, first - 1, -1):
-                edge = bisect_right(layers[k], (y, inf)) - 1  # the last edge starting at or below y
-                if edge >= 0 and y <= layers[k][edge][1]:
-                    break
-            else:
-                first = middle + 1
-                continue
-            y_low, _, x_low, slope = layers[k][edge]
-            gap = x - (x_low + slope * (y - y_low))
-            if abs(gap) <= self._tolerance * (1 + abs(slope)):
-                return False  # on the edge, allowing for the small shift in y, which moves the edge sideways
-            if gap > 0:
-                passed, first = k, middle + 1
-            else:
-                last = k - 1
-        return passed % 2 == 0
+        result = self.on_plane(many)
+        if result.any():
+            i, j, _ = self._layers
+            x, y = many[result, i], many[result, j]
+            # Test just below and just above the point. If it is on a horizontal edge or a vertex, one of the two fails.
+            shifted = y + np.array([[-self.tolerance], [self.tolerance]])
+            result[result] = _between_layers(x, shifted, self._layer_edges, self.tolerance).all(
+                axis=0
+            )
+        return bool(result[0]) if points.ndim == 1 else result
 
     def _problems(self) -> list[str]:
         """
@@ -184,7 +206,7 @@ class Face:
             after = np.roll(corners, -1, axis=0) - corners
             longest = np.linalg.norm([before, after], axis=2).max(axis=0)
             # The cross product is the longer edge times how far the corner is from being straight.
-            straight = np.linalg.norm(np.cross(before, after), axis=1) <= self._tolerance * longest
+            straight = np.linalg.norm(np.cross(before, after), axis=1) <= self.tolerance * longest
             if straight.any():
                 return [
                     f'vertex {corners[k].tolist()} is on a line with its neighbors'
@@ -192,7 +214,7 @@ class Face:
                 ]
 
         problems = []
-        starts, ends = self._edges
+        starts, ends = self.edges
         problems += [
             f'vertex {v.tolist()} is off the plane of the first three'
             for v in starts
@@ -214,9 +236,9 @@ class Face:
         )
         splits = side_of_start * side_of_end < 0
         # Entry (v, e) is whether vertex v is on edge e but not at either end. Two corners may meet at the same point.
-        touches = _along_edges(starts, starts, ends)[1] <= self._tolerance
+        touches = _along_edges(starts, starts, ends)[1] <= self.tolerance
         for x in (starts, ends):
-            touches &= np.linalg.norm(starts[:, None] - x, axis=2) > self._tolerance
+            touches &= np.linalg.norm(starts[:, None] - x, axis=2) > self.tolerance
         for e, f in np.argwhere(np.triu(splits & splits.T)):
             problems.append(
                 f'the edges starting at {starts[e].tolist()} and {starts[f].tolist()} cross'
@@ -229,7 +251,7 @@ class Face:
 
 
 class Container:
-    def __init__(self, faces: list[Face], description: str | None = None):
+    def __init__(self, faces: list[Face], description: str | None = None) -> None:
         self.faces = faces
         self.description = description
         self._compute_normals()
@@ -289,9 +311,9 @@ class Container:
             for problem in face._problems()
         ]
 
-        starts = np.concatenate([face._edges[0] for face in self.faces])
-        ends = np.concatenate([face._edges[1] for face in self.faces])
-        tolerance = max(face._tolerance for face in self.faces)
+        starts = np.concatenate([face.edges[0] for face in self.faces])
+        ends = np.concatenate([face.edges[1] for face in self.faces])
+        tolerance = max(face.tolerance for face in self.faces)
         # Neighboring faces list the same vertex separately. Keep the first copy of each.
         same = np.linalg.norm(starts[:, None] - starts, axis=2) <= tolerance
         vertices = starts[np.unique(same.argmax(axis=1))]
@@ -325,7 +347,7 @@ class Container:
         """
         normals = np.array([face.normal for face in self.faces])
         offsets = np.array([np.dot(face.normal, face.vertices[0]) for face in self.faces])
-        return normals, offsets, np.array([face._tolerance for face in self.faces])
+        return normals, offsets, np.array([face.tolerance for face in self.faces])
 
     @cached_property
     def _tetrahedra(self) -> list[tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]]:
@@ -367,37 +389,87 @@ class Container:
             tetrahedra.append((origin, np.linalg.inv(corners[keep]), signs, faces[keep]))
         return tetrahedra
 
-    def contains(self, point: np.ndarray) -> bool:
+    @cached_property
+    def _face_layers(self) -> tuple[np.ndarray, np.ndarray]:
         """
-        Whether a point lies strictly inside the container. Points on a face, edge or vertex are outside.
+        The layer edges of all faces in one array of shape (5, faces, edges), and the two coordinates that each face
+        keeps, shape (faces, 2). A face with fewer edges is filled up with edges that no height reaches. Computed on
+        first use, then stored.
+        """
+        most = max(face._layer_edges.shape[1] for face in self.faces)
+        edges = np.zeros((5, len(self.faces), most))
+        edges[0] = 1  # y_low above y_high = 0, so no height is between them
+        for f, face in enumerate(self.faces):
+            edges[:, f, : face._layer_edges.shape[1]] = face._layer_edges
+        return edges, np.array([face._layers[:2] for face in self.faces])
+
+    def faces_contain(
+        self, points: np.ndarray, faces: np.ndarray, narrowing: float = 1.0
+    ) -> np.ndarray:
+        """
+        Face.contains for many pairs of a point and a face at once: whether point k lies strictly inside face number
+        faces[k].
+
+        :param points: Shape (k, 3).
+        :param faces: The face of every point, shape (k,).
+        :param narrowing: A factor on the faces' tolerances. A small one counts points near an edge as inside.
+        :return: Shape (k,).
+        """
+        normals, offsets, tolerances = self._planes
+        tolerance = narrowing * tolerances[faces]
+        on_plane = np.abs((points * normals[faces]).sum(axis=1) - offsets[faces]) <= tolerance
+        edges, axes = self._face_layers
+        rows = np.arange(len(points))
+        x, y = points[rows, axes[faces, 0]], points[rows, axes[faces, 1]]
+        shifted = y + np.stack([-tolerance, tolerance])
+        return on_plane & _between_layers(x, shifted, edges[:, faces], tolerance).all(axis=0)
+
+    def contains(self, points: np.ndarray) -> np.ndarray | bool:
+        """
+        Whether points lie strictly inside the container. Points on a face, edge or vertex are outside.
 
         Uses the signed tetrahedra of Feito and Torres, "Inclusion test for general polyhedra", Computers & Graphics 21
         (1997) 23-30. Each triangle of the surface spans a tetrahedron with a fixed origin, counted +1 or -1 by the way
-        the triangle faces. The signs of the tetrahedra that hold the point add up to 1 inside the container and 0
+        the triangle faces. The signs of the tetrahedra that hold a point add up to 1 inside the container and 0
         outside.
 
-        :param point: The point to test, in 3D.
-        :return: True if the point is strictly inside the container.
+        :param points: One point, shape (3,), or several, shape (n, 3).
+        :return: For each point, True if it is strictly inside the container. A bool for one point, otherwise an array
+            of shape (n,).
         """
-        point = np.asarray(point, dtype=float)
+        points = np.asarray(points, dtype=float)
+        many = np.atleast_2d(points)
 
-        # On the boundary? Only the faces whose plane holds the point need a closer look.
+        # On the boundary? Only the faces whose plane holds a point need a closer look.
         normals, offsets, tolerances = self._planes
-        on_plane = np.abs(normals @ point - offsets) <= tolerances
-        for f in np.flatnonzero(on_plane):
-            if self.faces[f].contains(point) or self.faces[f].on_edge(point):
-                return False
+        on_plane = np.abs(many @ normals.T - offsets) <= tolerances
+        on_boundary = np.zeros(len(many), dtype=bool)
+        for f in np.flatnonzero(on_plane.any(axis=0)):
+            held = np.flatnonzero(on_plane[:, f])
+            face = self.faces[f]
+            on_boundary[held] |= face.contains(many[held]) | face.on_edge(many[held])
 
+        result = np.zeros(len(many), dtype=bool)
+        left = np.flatnonzero(~on_boundary)  # the points still to be decided
         for origin, inverses, signs, faces in self._tetrahedra:
-            coordinates = inverses @ (point - origin)  # (u, v, w) for every tetrahedron
+            if not left.size:
+                break
+            # (u, v, w) for every point and tetrahedron
+            coordinates = np.einsum('tij,nj->nti', inverses, many[left] - origin)
             # Leave out tetrahedra whose triangle is between the origin and the point. Also leave out faces whose plane
             # holds the point: the point is not on the face itself, so its tetrahedra add up to 0.
-            candidates = (coordinates.sum(axis=1) < 1) & ~on_plane[faces]
-            smallest = coordinates.min(axis=1)
-            if np.any(candidates & (np.abs(smallest) <= TOLERANCE)):
-                continue  # on a side of a tetrahedron, where the count is unclear, so use the other origin
-            return bool(signs[candidates & (smallest > 0)].sum() == 1)
-        raise RuntimeError(f'The point {point} is on the side of a tetrahedron from both origins.')
+            candidates = (coordinates.sum(axis=2) < 1) & ~on_plane[left][:, faces]
+            smallest = coordinates.min(axis=2)
+            # On a side of a tetrahedron the count is unclear, so those points use the other origin.
+            unclear = (candidates & (np.abs(smallest) <= SIDE_TOLERANCE)).any(axis=1)
+            counts = ((candidates & (smallest > 0)) * signs).sum(axis=1)
+            result[left[~unclear]] = counts[~unclear] == 1
+            left = left[unclear]
+        if left.size:
+            raise RuntimeError(
+                f'The point {many[left[0]]} is on the side of a tetrahedron from both origins.'
+            )
+        return bool(result[0]) if points.ndim == 1 else result
 
     def sample(self, n: int, rng: np.random.Generator) -> np.ndarray:
         """
@@ -408,14 +480,14 @@ class Container:
         :param rng: The random generator. The same seed gives the same points.
         :return: The points, one per row.
         """
-        vertices = np.concatenate([face._edges[0] for face in self.faces])
+        vertices = np.concatenate([face.edges[0] for face in self.faces])
         low, high = vertices.min(axis=0), vertices.max(axis=0)
-        points = []
+        points = np.empty((0, 3))
         while len(points) < n:
-            point = rng.uniform(low, high)
-            if self.contains(point):
-                points.append(point)
-        return np.array(points).reshape(n, 3)
+            # As many as are still missing, so that no more random numbers are used than one point at a time would.
+            drawn = rng.uniform(low, high, size=(n - len(points), 3))
+            points = np.concatenate([points, drawn[self.contains(drawn)]])
+        return points
 
     @classmethod
     def from_json(cls, path: str | PathLike[str]) -> 'Container':

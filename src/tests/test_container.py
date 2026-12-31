@@ -259,6 +259,14 @@ def test_the_boundary_is_outside(container, rng):
                 assert not container.contains(x)
 
 
+def test_contains_points_just_off_a_corner():
+    # Inside every face by a little more than the tolerance, near the sides of many tetrahedra from both origins.
+    container = Container.from_json(DATA / 'cube.json')
+    x = np.array([0.4999999984924236, 0.4999999978115493, -0.49999999814156565])
+    assert container.contains(x)
+    assert not container.contains(x + 4e-9 * np.sign(x))
+
+
 def test_share_of_points_inside_matches_volume(container, rng):
     low, high = box(container)
     share = container.volume / np.prod(high - low)
@@ -427,3 +435,25 @@ def test_layers_of_a_face_whose_edges_cross():
     face = flat_face([(3, 0), (0, 2), (3, 1), (1, 0), (5, 3)])
     with pytest.raises(ValueError, match='cross each other'):
         _ = face._layers
+
+
+def test_many_points_at_once(container, rng):
+    vertices = np.concatenate([face.edges[0] for face in container.faces])
+    low, high = vertices.min(axis=0), vertices.max(axis=0)
+    points, faces = [], []
+    for f, face in enumerate(container.faces):
+        starts, ends = face.edges
+        # Points on the face's plane, inside and outside the face, its vertices and the middles of its edges.
+        new = [*points_on_plane(face, low, high, 10, rng), *starts, *(starts + ends) / 2]
+        points += new
+        faces += [f] * len(new)
+    points, faces = np.array(points), np.array(faces)
+
+    one_by_one = [container.faces[f].contains(x) for x, f in zip(points, faces, strict=True)]
+    np.testing.assert_array_equal(container.faces_contain(points, faces), one_by_one)
+    np.testing.assert_array_equal(
+        container.contains(points), [container.contains(x) for x in points]
+    )
+    face = container.faces[0]
+    np.testing.assert_array_equal(face.contains(points), [face.contains(x) for x in points])
+    np.testing.assert_array_equal(face.on_edge(points), [face.on_edge(x) for x in points])

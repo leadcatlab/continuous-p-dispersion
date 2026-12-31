@@ -344,11 +344,6 @@ minimum of $\phi(t)$ is given by:
   d(c_i, e) = \min\left(\phi(0), \phi(1), \min_{t \in T} \phi(t)\right)
 \end{align*}
 
-For other norms, the minimum of $\phi(t)$ can be found by solving the
-corresponding optimization problem. In some cases, a closed form solution
-exists; however, in general, techniques such as bisection search or
-gradient-based methods can be used to find the minimum numerically.
-
 Next, we establish our methodology for computing the distance from a point $c_i$
 to a face $F \in \mathcal{F}$. Let $F$ be a face of the polyhedral container
 with an inward normal vector $N$ and vertex $v$. Note that a point $y$ lies on
@@ -388,6 +383,17 @@ by $u^*_k = \sign(N_k)$ for every component $k$.
 When no closed form is available, one may find $\norm{N}_*$ and $u^*$
 numerically by maximizing $N \cdot u$ over the unit ball which is a convex
 optimization problem.
+
+Returning to the distance to an edge, for other norms the minimum of $\phi(t)$
+can be found by solving the corresponding optimization problem. In some cases, a
+closed form solution exists. Since $\phi$ is convex, its slope $\phi'(t) = -g
+\cdot (v_2 - v_1)$ never decreases, where $g$ is a gradient (or subgradient) of
+the norm at $c_i - q(t)$ where $q(t) = v_1 + t(v_2 - v_1)$ with $\norm{g}_* = 1$
+and $g \cdot (c_i - q(t)) = \norm{c_i - q(t)}$. If $\phi'(0) \ge 0$, the minimum
+is at $t = 0$; if $\phi'(1) \le 0$, it is at $t = 1$. Otherwise, we find where
+$\phi'$ changes sign with a bracketing root finder that combines bisection and
+interpolation~\citep{chandrupatla1997} and is implemented in
+SciPy~\citep{scipy2020}.
 
 \begin{lemma}\label{lem:plane-distance}
   Let $P$ be a plane with normal vector $N \ne 0$ containing the point $v$, and
@@ -658,12 +664,12 @@ where
 \[
   \nabla d(c_i, \partial C) =
   \begin{cases}
-    \dfrac{\sign(h) \, N}{\norm{N}_*} & \text{if } y^* \text{ is inside
-    a face,} \\
-    \nabla \phi(t^*) & \text{if } y^* \text{ is on an edge,}
+    \dfrac{\sign(h) \, N}{\norm{N}_*} & \text{if } d(c_i, \partial C) =
+    d(c_i, F) = \dfrac{\abs{h}}{\norm{N}_*} \text{ for a face } F, \\
+    \nabla \phi(t^*) & \text{otherwise,}
   \end{cases}
 \]
-with $y^*$ a nearest point on the boundary and $t^*$ minimizing the distance
+where $N$ and $h$ belong to the face $F$, and $t^*$ minimizes the distance
 between $c_i$ and the nearest edge. Like Equation~\eqref{eq:lij}, the derivative
 holds almost everywhere. Note that $t^*$ is a function of $c_i$, so when
 differentiating with respect to $c_i$, the chain rule must be applied to account
@@ -895,9 +901,9 @@ Each unconstrained optimization problem is of the form $\min_{(X, D)}
   \Phi_\mu(X, D) = -D^2 + \mu \cdot E(X, D).
 \end{equation}
 We minimize $\Phi_\mu$ using L-BFGS-B, starting from the feasible configuration
-produced by tabu search, with the bound $D \ge 0$. We require this bound as for
-$D < 0$, every term of $E$ is zero for any $X$, so $\Phi_\mu = -D^2 \to -\infty$
-as $D \to -\infty$.
+produced by tabu search, with the bound $D \ge 0$. We require this bound because
+for $D < 0$ and any configuration of points inside $C$, every term of $E$ is
+zero, so $\Phi_\mu = -D^2 \to -\infty$ as $D \to -\infty$.
 
 From Section~\ref{sec:energy}, we have
 \begin{equation}
@@ -1202,14 +1208,18 @@ point-to-face distance as follows:
 \end{equation}
 which is linear in $c_i$, so it does not need to be expanded around $c_i^0$.
 
-Let $q_i$ be the point given by Lemma~\ref{lem:plane-distance} applied to the
-point $c_i^0$. Let $r = N \cdot c_i^0 - b$ (the lemma calls this $h$, with $b =
-N \cdot v$). Then $q_i \in P$ and $\norm{c_i^0 - q_i} = d(c_i^0, P) =
-\frac{\abs{r}}{\norm{N}_*} = \ell_F(c_i^0)$ since $\sigma r = \abs{r}$. In
-practice, we only linearize the point-to-face constraint when $q_i \in F$.
-Otherwise, the constraint is already covered by some other linearized edge
-constraint. Observe that $\sigma \ne 0$ since if $q_i \in F$, then $\norm{c_i^0
-- q_i} \ge d(c_i^0, F) \ge D^0 > 0$, so $r \ne 0$.
+Let $q_i$ be a point of $P$ nearest to $c_i^0$, taken on $F$ if any nearest
+point lies on $F$. Under the $\ell_1$ and $\ell_\infty$ norms, the nearest point
+of $P$ is not necessarily unique, so the point given by
+Lemma~\ref{lem:plane-distance} can miss $F$ while another nearest point lies on
+$F$. A nearest point of $P$ lies on $F$ exactly when $y_F \in F$ or some edge of
+$F$ is at a distance $d(c_i^0, P)$ from $c_i^0$. Let $r = N \cdot c_i^0 - b$
+(the lemma calls this $h$, with $b = N \cdot v$). Then $q_i \in P$ and
+$\norm{c_i^0 - q_i} = d(c_i^0, P) = \frac{\abs{r}}{\norm{N}_*} = \ell_F(c_i^0)$
+since $\sigma r = \abs{r}$. In practice, we only linearize the point-to-face
+constraint when $q_i \in F$. Otherwise, the constraint is already covered by
+some other linearized edge constraint. Observe that $\sigma \ne 0$ since if $q_i
+\in F$, then $\norm{c_i^0 - q_i} \ge d(c_i^0, F) \ge D^0 > 0$, so $r \ne 0$.
 
 \begin{lemma}\label{lem:face-linearization}
   For a given face $F$ and for any point $x$, $\ell_F(x) \le d(x, F)$ with
@@ -1294,9 +1304,9 @@ Let $\mathcal{A}$ be the set of pairs $(i, j)$ such that $\norm{c_i^0 - c_j^0} <
 2D^0 + 4 \gamma$. Let $\mathcal{E}_i \subseteq \mathcal{E}$ be the set of edges
 within a distance of $D^0 + 2 \gamma$ of $c_i^0$. Let $\mathcal{F}_i \subseteq
 \mathcal{F}$ be the set of faces $F$ within a distance of $D^0 + 2 \gamma$ of
-$c_i^0$ such that $q_i \in F$ where $q_i$ of Lemma~\ref{lem:plane-distance} is
-the projection of $c_i^0$ onto the plane $P$ of $F$. We formulate the linear
-program used in the polish step in Equation~\eqref{eq:polish-lp}.
+$c_i^0$ such that $q_i \in F$, where $q_i$ is the point of the plane $P$ of $F$
+nearest to $c_i^0$ chosen above. We formulate the linear program used in the
+polish step in Equation~\eqref{eq:polish-lp}.
 
 \begin{equation}\label{eq:polish-lp}
   \begin{aligned}
@@ -1433,19 +1443,19 @@ In every iteration of the main algorithm, we keep the best found solution $(X^*,
 D^*)$ and create a new random configuration $X$ sampled uniformly within the
 container $C$. We proceed by running tabu search on $(X, D^*)$, continuing with
 the SUMT procedure if the resulting configuration yields $E < \epsilon$. We
-replace $(X^*, D^*)$ with $(X, D)$ if the resulting pair $(X, D)$ from SUMT
-yields a higher value of $D$.
+replace $(X^*, D^*)$ with $(X, D)$ if the resulting pair $(X, D)$ from SUMT is
+feasible, that is $D(X) > 0$, and has a higher value of $D$.
 
 We additionally implement an \textit{escape phase} to avoid the algorithm
 getting stuck in local optima. The escape phase is triggered when an iteration
 yields a feasible solution but does not improve on the best found radius $D^*$.
 In this case, we run tabu search on $(X, 1.02D^*)$ followed by the SUMT
 procedure. We then replace $(X^*, D^*)$ with $(X, D)$ if the resulting pair $(X,
-D)$ from SUMT yields a higher value of $D$. Note that we run the SUMT procedure
-even if the tabu search does not yield a feasible solution. We limit to only one
-escape phase per iteration. The escape phase allows the algorithm to aim at
-higher radii by moving points out of arrangements that are confined to lower
-radii.
+D)$ from SUMT satisfies $D(X) > 0$ and $D > D^*$. Note that we run the SUMT
+procedure even if the tabu search does not yield a feasible solution. We limit
+to only one escape phase per iteration. The escape phase allows the algorithm to
+aim at higher radii by moving points out of arrangements that are confined to
+lower radii.
 
 The algorithm halts if any of the following conditions are met:
 \begin{enumerate}[(i)]
@@ -1488,13 +1498,13 @@ procedure.
     \State $X \gets \textsc{TabuSearch}(X, D')$
     \If{$E(X, D') < \epsilon$}
     \State $(X, D) \gets \textsc{SUMT}(X, D')$
-    \If{$D > D^*$}
+    \If{$D(X) > 0$ \textbf{and} $D > D^*$}
     \State $(X^*, D^*) \gets (X, D)$
     \EndIf
     \If{$D^* \le D' (1 + 10^{-8})$} \Comment{escape}
     \State $X \gets \textsc{TabuSearch}(X, 1.02 D^*)$
     \State $(X, D) \gets \textsc{SUMT}(X, 1.02 D^*)$
-    \If{$D > D^*$}
+    \If{$D(X) > 0$ \textbf{and} $D > D^*$}
     \State $(X^*, D^*) \gets (X, D)$
     \EndIf
     \EndIf

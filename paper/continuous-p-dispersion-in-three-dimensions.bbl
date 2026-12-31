@@ -1,4 +1,4 @@
-\begin{thebibliography}{31}
+\begin{thebibliography}{32}
 \expandafter\ifx\csname natexlab\endcsname\relax\def\natexlab#1{#1}\fi
 \providecommand{\url}[1]{\texttt{#1}}
 \providecommand{\href}[2]{#2}
@@ -90,6 +90,16 @@
 \bibitem[{Boyd and Vandenberghe(2004)}]{boyd2004}
 \bibinfo{author}{S.~Boyd}, \bibinfo{author}{L.~Vandenberghe}, \bibinfo{title}{{Convex Optimization}}, \bibinfo{publisher}{Cambridge University Press}, \bibinfo{address}{Cambridge}, \bibinfo{year}{2004}.
 %Type = Article
+\bibitem[{Chandrupatla(1997)}]{chandrupatla1997}
+\bibinfo{author}{T.~R. Chandrupatla},
+\newblock \bibinfo{title}{A new hybrid quadratic/bisection algorithm for finding the zero of a nonlinear function without using derivatives},
+\newblock \bibinfo{journal}{Advances in Engineering Software} \bibinfo{volume}{28} (\bibinfo{year}{1997}) \bibinfo{pages}{145--149}. \DOIprefix\doi{10.1016/S0965-9978(96)00051-8}.
+%Type = Article
+\bibitem[{Virtanen et~al.(2020)Virtanen, Gommers, Oliphant, Haberland, Reddy, Cournapeau, Burovski, Peterson, Weckesser, Bright, {van der Walt}, Brett, Wilson, Millman, Mayorov, Nelson, Jones, Kern, Larson, Carey, Polat, Feng, Moore, {VanderPlas}, Laxalde, Perktold, Cimrman, Henriksen, Quintero, Harris, Archibald, Ribeiro, Pedregosa, {van Mulbregt}, and {SciPy 1.0 Contributors}}]{scipy2020}
+\bibinfo{author}{P.~Virtanen}, \bibinfo{author}{R.~Gommers}, \bibinfo{author}{T.~E. Oliphant}, \bibinfo{author}{M.~Haberland}, \bibinfo{author}{T.~Reddy}, \bibinfo{author}{D.~Cournapeau}, \bibinfo{author}{E.~Burovski}, \bibinfo{author}{P.~Peterson}, \bibinfo{author}{W.~Weckesser}, \bibinfo{author}{J.~Bright}, \bibinfo{author}{S.~J. {van der Walt}}, \bibinfo{author}{M.~Brett}, \bibinfo{author}{J.~Wilson}, \bibinfo{author}{K.~J. Millman}, \bibinfo{author}{N.~Mayorov}, \bibinfo{author}{A.~R.~J. Nelson}, \bibinfo{author}{E.~Jones}, \bibinfo{author}{R.~Kern}, \bibinfo{author}{E.~Larson}, \bibinfo{author}{C.~J. Carey}, \bibinfo{author}{{\.I}.~Polat}, \bibinfo{author}{Y.~Feng}, \bibinfo{author}{E.~W. Moore}, \bibinfo{author}{J.~{VanderPlas}}, \bibinfo{author}{D.~Laxalde}, \bibinfo{author}{J.~Perktold}, \bibinfo{author}{R.~Cimrman}, \bibinfo{author}{I.~Henriksen}, \bibinfo{author}{E.~A. Quintero}, \bibinfo{author}{C.~R. Harris}, \bibinfo{author}{A.~M. Archibald}, \bibinfo{author}{A.~H. Ribeiro}, \bibinfo{author}{F.~Pedregosa}, \bibinfo{author}{P.~{van Mulbregt}}, \bibinfo{author}{{SciPy 1.0 Contributors}},
+\newblock \bibinfo{title}{{{SciPy} 1.0: Fundamental Algorithms for Scientific Computing in Python}},
+\newblock \bibinfo{journal}{Nature Methods} \bibinfo{volume}{17} (\bibinfo{year}{2020}) \bibinfo{pages}{261--272}. \DOIprefix\doi{10.1038/s41592-019-0686-2}.
+%Type = Article
 \bibitem[{Wang et~al.(2005)Wang, Li, and Wu}]{wang2005}
 \bibinfo{author}{W.~Wang}, \bibinfo{author}{J.~Li}, \bibinfo{author}{E.~Wu},
 \newblock \bibinfo{title}{2{D} point-in-polygon test by classifying edges into layers},
@@ -139,11 +149,6 @@
 \bibinfo{author}{Q.~Huangfu}, \bibinfo{author}{J.~A.~J. Hall},
 \newblock \bibinfo{title}{Parallelizing the dual revised simplex method},
 \newblock \bibinfo{journal}{Mathematical Programming Computation} \bibinfo{volume}{10} (\bibinfo{year}{2018}) \bibinfo{pages}{119--142}. \DOIprefix\doi{10.1007/s12532-017-0130-5}.
-%Type = Article
-\bibitem[{Virtanen et~al.(2020)Virtanen, Gommers, Oliphant, Haberland, Reddy, Cournapeau, Burovski, Peterson, Weckesser, Bright, {van der Walt}, Brett, Wilson, Millman, Mayorov, Nelson, Jones, Kern, Larson, Carey, Polat, Feng, Moore, {VanderPlas}, Laxalde, Perktold, Cimrman, Henriksen, Quintero, Harris, Archibald, Ribeiro, Pedregosa, {van Mulbregt}, and {SciPy 1.0 Contributors}}]{scipy2020}
-\bibinfo{author}{P.~Virtanen}, \bibinfo{author}{R.~Gommers}, \bibinfo{author}{T.~E. Oliphant}, \bibinfo{author}{M.~Haberland}, \bibinfo{author}{T.~Reddy}, \bibinfo{author}{D.~Cournapeau}, \bibinfo{author}{E.~Burovski}, \bibinfo{author}{P.~Peterson}, \bibinfo{author}{W.~Weckesser}, \bibinfo{author}{J.~Bright}, \bibinfo{author}{S.~J. {van der Walt}}, \bibinfo{author}{M.~Brett}, \bibinfo{author}{J.~Wilson}, \bibinfo{author}{K.~J. Millman}, \bibinfo{author}{N.~Mayorov}, \bibinfo{author}{A.~R.~J. Nelson}, \bibinfo{author}{E.~Jones}, \bibinfo{author}{R.~Kern}, \bibinfo{author}{E.~Larson}, \bibinfo{author}{C.~J. Carey}, \bibinfo{author}{{\.I}.~Polat}, \bibinfo{author}{Y.~Feng}, \bibinfo{author}{E.~W. Moore}, \bibinfo{author}{J.~{VanderPlas}}, \bibinfo{author}{D.~Laxalde}, \bibinfo{author}{J.~Perktold}, \bibinfo{author}{R.~Cimrman}, \bibinfo{author}{I.~Henriksen}, \bibinfo{author}{E.~A. Quintero}, \bibinfo{author}{C.~R. Harris}, \bibinfo{author}{A.~M. Archibald}, \bibinfo{author}{A.~H. Ribeiro}, \bibinfo{author}{F.~Pedregosa}, \bibinfo{author}{P.~{van Mulbregt}}, \bibinfo{author}{{SciPy 1.0 Contributors}},
-\newblock \bibinfo{title}{{{SciPy} 1.0: Fundamental Algorithms for Scientific Computing in Python}},
-\newblock \bibinfo{journal}{Nature Methods} \bibinfo{volume}{17} (\bibinfo{year}{2020}) \bibinfo{pages}{261--272}. \DOIprefix\doi{10.1038/s41592-019-0686-2}.
 %Type = Article
 \bibitem[{Nelder and Mead(1965)}]{nelder1965}
 \bibinfo{author}{J.~A. Nelder}, \bibinfo{author}{R.~Mead},
